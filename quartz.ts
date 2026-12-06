@@ -42,7 +42,7 @@ import {
   SourceTextsInPlace,
   withoutSourceTexts,
 } from "./local-plugins/sources"
-import { FiledCardDates } from "./local-plugins/twins"
+import { FiledCardDates } from "./local-plugins/filing"
 import { deferGraph } from "./local-plugins/graph"
 import { PageTypeDispatcher } from "./quartz/plugins/pageTypes/dispatcher"
 
