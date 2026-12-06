@@ -6,6 +6,7 @@ import { timestamp } from "./feed-atom"
 import { translationProblems } from "./translation"
 import { isSource, isText, isUnknownType } from "./kinds"
 import { languageOf } from "./languages"
+import { filed } from "./twins"
 import { seriesProblems } from "./series-index"
 
 export type Page = { slug: string; frontmatter: Record<string, unknown> }
@@ -72,11 +73,13 @@ export function matchLink(
   lang: string | undefined,
   slugs: Iterable<string>,
 ): string[] {
-  const name = target
-    .split("#")[0]
-    .trim()
-    .replace(/^\.?\//, "")
-    .replace(/\.md$/, "")
+  const name = filed(
+    target
+      .split("#")[0]
+      .trim()
+      .replace(/^\.?\//, "")
+      .replace(/\.md$/, ""),
+  )
   if (!name) return []
   const names = [name, `${name}/index`]
   const matches = [...slugs].filter((slug) =>

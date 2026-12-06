@@ -7,6 +7,7 @@ import { FilePath, FullSlug, resolveRelative, simplifySlug } from "../quartz/uti
 import { publishedPages, publishedSlugs } from "./garden"
 import { LANGUAGES, formerAddresses, languageFrom, languageOf, relinked } from "./languages"
 import { plainText, siteText } from "./site-texts"
+import { filed } from "./twins"
 // @ts-ignore
 import script from "./russian-toggle.inline"
 // @ts-ignore
@@ -37,7 +38,8 @@ export const LanguageLinks: QuartzTransformerPlugin = () => ({
   htmlPlugins(ctx) {
     const published = publishedSlugs(ctx)
     const former = formerPages(publishedPages(ctx), published)
-    const resolve = (target: string): FullSlug | undefined => {
+    const resolve = (written: string): FullSlug | undefined => {
+      const target = filed(written)
       if (published.has(target)) return target as FullSlug
       // A link to a section's page comes out of the stock resolver without its `index`.
       if (published.has(`${target}/index`)) return `${target}/index` as FullSlug

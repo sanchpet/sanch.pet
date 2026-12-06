@@ -85,6 +85,18 @@ describe("resolving a link", () => {
     assert.strictEqual(resolveLink("outlive", "en", slugs), "ru/library/outlive")
   })
 
+  test("a link into the vault's sources folder finds the page the build filed", () => {
+    const filed = ["library/misbehaving", "courses/misbehaving"]
+    assert.strictEqual(
+      resolveLink("sources/library/misbehaving", "en", filed),
+      "library/misbehaving",
+    )
+    assert.strictEqual(
+      resolveLink("sources/courses/misbehaving", "en", filed),
+      "courses/misbehaving",
+    )
+  })
+
   test("a folder path is honoured", () => {
     assert.strictEqual(resolveLink("courses/misbehaving", "ru", slugs), "ru/courses/misbehaving")
     assert.strictEqual(resolveLink("en/library/misbehaving", "ru", slugs), "en/library/misbehaving")
