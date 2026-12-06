@@ -93,10 +93,20 @@ document.addEventListener("nav", () => {
       if (held) wordOf(line)?.focus()
     }
   }
+  // On press, not on click: by the time a click arrives, a word inside the balloon has already
+  // been swapped for text and would look like something outside it.
+  const onPress = (event: PointerEvent) => {
+    const at = event.target as Node
+    for (const line of open()) {
+      if (!line.contains(at) && !wordOf(line)?.contains(at)) unfold(line, false)
+    }
+  }
+  document.addEventListener("pointerdown", onPress)
   window.addEventListener("resize", onResize)
   document.addEventListener("keydown", onKey)
   window.addCleanup(() => {
     window.removeEventListener("resize", onResize)
     document.removeEventListener("keydown", onKey)
+    document.removeEventListener("pointerdown", onPress)
   })
 })
