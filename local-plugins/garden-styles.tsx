@@ -118,6 +118,17 @@ ${neuchaFace()}
   display: none;
 }
 
+/* The home page opens on its first line; the title stays for the tab and for screen readers. */
+.page:has(article.home) .page-header .article-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* The home page ends with a rule and a line of links written by hand: the ways further in. */
 article.home hr:last-of-type {
   margin: 2.5rem 0 0.9rem !important;
