@@ -20,6 +20,7 @@ import { mathOnlyWhereUsed } from "./local-plugins/math"
 import { ParagraphPerLine } from "./local-plugins/paragraphs"
 import { VaultPaths } from "./local-plugins/vault-paths"
 import { FootnoteLinks, FootnoteTooltip } from "./local-plugins/footnotes"
+import { RevealAsides, RevealScript } from "./local-plugins/reveal-aside"
 import { NoteHeader } from "./local-plugins/note-header"
 import { LibraryLink } from "./local-plugins/library-link"
 import { ViewCount } from "./local-plugins/views"
@@ -63,6 +64,7 @@ config.plugins.transformers.push(
   PictureFloat(),
   PrintFrame(),
   DropCap(),
+  RevealAsides(),
   PageLanguage(),
   GardenFrontmatter(),
   FrontmatterLinks(),
@@ -87,6 +89,7 @@ const header = [
   BookcaseScript(),
   RadarScript(),
   FootnoteTooltip(),
+  RevealScript(),
 ]
 const noteHeader = NoteHeader()
 const libraryEnd = LibraryLink({ position: "end" })

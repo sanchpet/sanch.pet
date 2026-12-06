@@ -145,6 +145,10 @@ article.home hr:last-of-type + p a {
   background: none !important;
   text-decoration: none !important;
 }
+/* The hand does not draw the mark of a link that leaves the site. */
+article.home hr:last-of-type + p a .external-icon {
+  display: none;
+}
 article.home hr:last-of-type + p a:hover {
   color: var(--dark) !important;
   text-decoration: underline !important;

@@ -215,6 +215,10 @@ The Atom feed of each language (English at `/feed.xml`, Russian at `/ru/feed.xml
 
 The site is English. Texts written in Russian keep their pages, but stay out of the lists (the stream, the pages of posts and notes) until the reader asks for them. One short option at the top right, "RU": plain text while Russian is hidden, filled with the link colour while it is shown. Pointing at it opens the language note, which says what it does. The choice is kept in the browser; before any choice, Russian is shown to a reader whose browser asks for Russian or who has opened a Russian text. It is applied in the head, before the page is drawn, so a list never shows its Russian lines and drops them. While Russian is hidden the stream says so in a line under the list, and a year that holds nothing else is not shown.
 
+### Held line
+
+A page can keep a line to itself until a reader asks for it. In the texts it is a callout, `> [!reveal]`, and the highlighted word (`==word==`) nearest before it is what a reader clicks. The word looks like running text with a dotted pencil line under it; a click puts the line into the page in the hand of the margin notes (Neucha), and the word goes back to plain text. Highlighted words inside the callout hold back what follows them, so a line can come out in pieces. Without scripts the words are plain text and the line stays out of the page. The home page's closing links, written by hand, carry no mark of an external link.
+
 ### Link
 
 A link in the text is underlined in pen: a 1px underline at 45% of the link colour, full colour under the pointer. No wash behind it.
