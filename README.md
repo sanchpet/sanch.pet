@@ -22,6 +22,8 @@ git clone https://github.com/sanchpet/texts ../texts
 npx quartz build -d ../texts --serve
 ```
 
+A book or a course is one card that carries its words for the other language (`description_en`), and `npx tsx scripts/localize/cli.ts ../texts` writes the other card into the clone; without it those cards are missing from the other language.
+
 The pictures come out in colour that way. To see them as the site prints them, build from a clean clone of the texts after `npx tsx scripts/prints/cli.ts ../texts`; it rewrites that clone (pictures and links), and `git -C ../texts checkout . && git -C ../texts clean -fd` restores it.
 
 Without the race feed at `races-feed/events.json` (branch `public` of [sanchpet/races](https://github.com/sanchpet/races)) the race calendar builds empty. Checks: `npm test`, `npm run check`.

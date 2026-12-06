@@ -61,6 +61,10 @@ jobs:
       - name: Print the pictures
         run: npx tsx scripts/prints/cli.ts content
 
+      # A book or a course is one card in the texts; its card in the other language is written here.
+      - name: Write the catalogue cards of the other language
+        run: npx tsx scripts/localize/cli.ts content
+
       - name: Build
         run: |
           set -o pipefail
