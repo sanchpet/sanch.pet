@@ -2,7 +2,7 @@ import type { BuildCtx } from "../quartz/util/ctx"
 import type { QuartzEmitterPlugin } from "../quartz/plugins/types"
 import { write } from "../quartz/plugins/emitters/helpers"
 import type { FullSlug } from "../quartz/util/path"
-import { LANGUAGES, languageOf } from "./languages"
+import { LANGUAGES, SITE_LANGUAGE, languageOf } from "./languages"
 import {
   blocksHtml,
   blocksText,
@@ -13,6 +13,7 @@ import {
   pageUrl,
   renderFeed,
   type Entry,
+  feedSlug,
 } from "./feed-atom"
 import { feedNote } from "./feed-note"
 import { FEED_SCRIPT, feedScript } from "./feed-copy"
@@ -53,7 +54,7 @@ export const PublicationFeed: QuartzEmitterPlugin = () => ({
           text,
           html,
           image,
-          translated: translatedLine(slug, frontmatter.translation, ctx, site.base),
+          translated: translatedLine(slug, frontmatter, ctx, site.base),
         },
         site.base,
       )
@@ -61,15 +62,14 @@ export const PublicationFeed: QuartzEmitterPlugin = () => ({
       if (entry) entries.push(entry)
     }
     for (const lang of LANGUAGES) {
-      yield write({
-        ctx,
-        slug: `${lang}/feed` as FullSlug,
-        ext: ".xml",
-        content: renderFeed({
-          ...buildFeed(entries, lang, site),
-          note: feedNote(siteText(ctx.argv.directory, lang, "feed"), lang),
-        }),
+      const content = renderFeed({
+        ...buildFeed(entries, lang, site),
+        note: feedNote(siteText(ctx.argv.directory, lang, "feed"), lang),
       })
+      // The English feed was at en/feed.xml while the texts lived in language folders; readers
+      // subscribed there keep getting it.
+      const slugs = lang === SITE_LANGUAGE ? [feedSlug(lang), `${lang}/feed`] : [feedSlug(lang)]
+      for (const slug of slugs) yield write({ ctx, slug: slug as FullSlug, ext: ".xml", content })
     }
     yield write({
       ctx,
@@ -91,7 +91,7 @@ export const PublicationFeed: QuartzEmitterPlugin = () => ({
           rel="alternate"
           type="application/atom+xml"
           title={ctx.cfg.configuration.pageTitle}
-          href={`/${languageOf(pageData.slug) ?? LANGUAGES[0]}/feed.xml`}
+          href={`/${feedSlug(languageOf(pageData.slug) ?? SITE_LANGUAGE)}.xml`}
         />
       ),
     ],
@@ -100,14 +100,14 @@ export const PublicationFeed: QuartzEmitterPlugin = () => ({
 
 function translatedLine(
   slug: string,
-  value: unknown,
+  frontmatter: Record<string, unknown>,
   ctx: BuildCtx,
   base: string,
 ): string | undefined {
-  const kind = translationOf(value)
+  const kind = translationOf(frontmatter.translation)
   const lang = languageOf(slug)
   if (!kind || !lang) return undefined
-  const original = originalOf(slug, publishedSlugs(ctx))
+  const original = originalOf(frontmatter.original, publishedSlugs(ctx))
   const own = siteText(ctx.argv.directory, lang, `translation ${kind}`)
   return feedLine(lang, kind, original && pageUrl(base, original), own && plainText(own))
 }

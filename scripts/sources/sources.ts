@@ -2,11 +2,10 @@ import fs from "node:fs"
 import path from "node:path"
 import { ORIGINAL_CHANGED } from "../../local-plugins/twins"
 
-// The texts keep a source (a book, a course) once, under sources/<section>/, outside the
-// language folders: it is a record, not a text in a language. The site's catalogue is English,
-// so the build files each card under en/<section>/, where the pages and shelves expect it.
+// The texts keep a source (a book, a course) under sources/<section>/, apart from what is
+// written: it is a record, not a text. The site shows each kind in a section of its own, so
+// the build files each card under <section>/, where the pages and shelves expect it.
 const SOURCES_FOLDER = "sources/"
-const SOURCES_LANGUAGE = "en"
 
 export function plan(files: string[]): { moves: Map<string, string>; taken: string[] } {
   const all = new Set(files)
@@ -14,7 +13,7 @@ export function plan(files: string[]): { moves: Map<string, string>; taken: stri
   const taken: string[] = []
   for (const file of files) {
     if (!file.startsWith(SOURCES_FOLDER)) continue
-    const to = `${SOURCES_LANGUAGE}/${file.slice(SOURCES_FOLDER.length)}`
+    const to = file.slice(SOURCES_FOLDER.length)
     if (all.has(to)) taken.push(to)
     else moves.set(file, to)
   }

@@ -2,7 +2,10 @@
 // namespace prefixes, no nested markup inside text constructs.
 
 export type FeedEntry = {
+  // What the journal remembers an entry by; it never moves.
   id: string
+  // The address of the text, which may move; a feed without one names the text by its id.
+  link?: string
   title: string
   // The page description; shown by feed readers, not posted.
   summary?: string
@@ -76,8 +79,10 @@ export function parseFeed(xml: string): { entries: FeedEntry[]; warnings: string
       continue
     }
     const categories = emptyElements(body, "category")
+    const links = emptyElements(body, "link")
     entries.push({
       id,
+      link: links.find((a) => a.rel === "alternate" && a.href)?.href,
       title: element(body, "title") ?? id,
       summary: element(body, "summary"),
       content: element(body, "content"),

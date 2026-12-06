@@ -232,6 +232,16 @@ describe("run", () => {
     assert.strictEqual(h.state.saves.length, 1)
   })
 
+  test("a text that moved is announced at its link and journaled by its id", async () => {
+    const h = await seeded()
+    await h.go([{ ...fresh, content: undefined, link: "https://sanch.pet/posts/svezhij" }])
+    assert.strictEqual(
+      h.state.sent[0].text,
+      "<b>Свежий</b>\n\nhttps://sanch.pet/posts/svezhij?src=tgsanchpetblog",
+    )
+    assert.ok(h.state.journal?.delivered[fresh.id])
+  })
+
   test("without an announcement the message is the title and the link", async () => {
     const h = await seeded()
     await h.go([{ ...fresh, content: undefined }])

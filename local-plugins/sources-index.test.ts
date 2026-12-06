@@ -252,39 +252,12 @@ describe("the bibliography of a text", () => {
   })
 })
 
-describe("a translation and its twin", () => {
-  const original = post(["[[misbehaving]]", "[[gone|Gone]]"], "ru/posts/a")
-
-  test("without a list of its own it takes the twin's, and reports nothing twice", () => {
-    for (const own of [undefined, null]) {
-      const twin = post(own, "en/posts/a")
-      const { references: refs, problems } = buildSources([misbehaving, original, twin])
-      assert.deepStrictEqual(refs.get("en/posts/a"), refs.get("ru/posts/a"))
-      assert.strictEqual(refs.get("en/posts/a")?.length, 2)
-      assert.strictEqual(problems.length, 1)
-    }
-  })
-
-  test("its own list wins, even an empty one", () => {
-    const empty = buildSources([misbehaving, original, post([], "en/posts/a")])
-    assert.strictEqual(empty.references.get("en/posts/a"), undefined)
-    const own = buildSources([misbehaving, original, post(["Own"], "en/posts/a")])
-    assert.deepStrictEqual(own.references.get("en/posts/a"), [{ title: "Own" }])
-  })
-
-  test("an unquoted link survives the inheritance", () => {
-    const quoted = buildSources([
-      misbehaving,
-      post([["misbehaving|M"]]),
-      post(undefined, "en/posts/a"),
-    ])
-    assert.strictEqual(quoted.references.get("en/posts/a")?.[0].slug, "ru/library/misbehaving")
-  })
-
-  test("a text in no language folder, or without a twin, inherits nothing", () => {
-    const sources = buildSources([misbehaving, original, post(undefined, "posts/a")])
-    assert.strictEqual(sources.references.get("posts/a"), undefined)
-    assert.strictEqual(buildSources([post(undefined, "en/posts/a")]).references.size, 0)
+describe("a translation", () => {
+  test("has the sources it lists itself, and none of another text's", () => {
+    const original = post(["[[misbehaving]]"], "ru/posts/a")
+    const sources = buildSources([misbehaving, original, post(undefined, "en/posts/a")])
+    assert.strictEqual(sources.references.get("en/posts/a"), undefined)
+    assert.strictEqual(sources.references.get("ru/posts/a")?.length, 1)
   })
 })
 
@@ -326,8 +299,8 @@ describe("the line of a bibliography", () => {
 })
 
 describe("the texts of a source card", () => {
-  const texts = (pages: Page[], lang: string, card = "ru/library/misbehaving") =>
-    textsFor(buildSources([misbehaving, kleppmann, ...pages]).texts.get(card) ?? [], lang)
+  const texts = (pages: Page[], _lang: string, card = "ru/library/misbehaving") =>
+    textsFor(buildSources([misbehaving, kleppmann, ...pages]).texts.get(card) ?? [])
   const from = (slug: string, extra: Record<string, unknown> = {}) =>
     post(["[[misbehaving]]"], slug, extra)
 
@@ -354,30 +327,6 @@ describe("the texts of a source card", () => {
     assert.deepStrictEqual(
       texts([from("ru/posts/a")], "ru", "ru/courses/kleppmann-distributed-systems"),
       [],
-    )
-  })
-
-  test("one entry per translation pair, in the reader's language when there is one", () => {
-    const pages = [from("ru/posts/a"), post(undefined, "en/posts/a"), from("ru/posts/only-ru")]
-    assert.deepStrictEqual(
-      texts(pages, "en").map((text) => text.slug),
-      ["en/posts/a", "ru/posts/only-ru"],
-    )
-    assert.deepStrictEqual(
-      texts(pages, "ru").map((text) => text.slug),
-      ["ru/posts/a", "ru/posts/only-ru"],
-    )
-    assert.deepStrictEqual(
-      texts([...pages].reverse(), "en").map((text) => text.slug),
-      ["en/posts/a", "ru/posts/only-ru"],
-    )
-  })
-
-  test("a translation with its own list that leaves the card out is not listed for it", () => {
-    const pages = [from("ru/posts/a"), post(["Other"], "en/posts/a")]
-    assert.deepStrictEqual(
-      texts(pages, "en").map((text) => text.slug),
-      ["ru/posts/a"],
     )
   })
 

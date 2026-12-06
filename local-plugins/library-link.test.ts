@@ -27,11 +27,9 @@ function page(slug: string, type: string, tree: unknown = prose, Component = Hea
 }
 
 describe("library link", () => {
-  test("a book card has the shelf in the header, leading to the library of its language", () => {
-    const html = page("ru/library/misbehaving", "book")
-    assert.match(html, /class="internal library-crumb" href="\.\.\/\.\.\/ru\/library\/"/)
-    const en = page("en/library/deep-work", "book")
-    assert.match(en, /href="\.\.\/\.\.\/en\/library\/"/)
+  test("a book card has the shelf in the header, leading to the library", () => {
+    const html = page("library/misbehaving", "book")
+    assert.match(html, /class="internal library-crumb" href="\.\.\/library\/"/)
   })
 
   test("the shelf is named by its words, which a phone hides only from the eye", () => {

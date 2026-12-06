@@ -2,9 +2,8 @@ import { loadQuartzConfig, loadQuartzLayout } from "./quartz/plugins/loader/conf
 import { GardenFrontmatter, ObsidianOnlyBlocks, StripPrivateLinks } from "./local-plugins/garden"
 import {
   LanguageLinks,
-  LanguageSwitch,
-  LegacyRedirects,
-  SourceRedirects,
+  RussianToggle,
+  FormerAddresses,
   PageLanguage,
 } from "./local-plugins/bilingual"
 import { GardenStyles } from "./local-plugins/garden-styles"
@@ -43,7 +42,7 @@ import {
   SourceTextsInPlace,
   withoutSourceTexts,
 } from "./local-plugins/sources"
-import { CatalogueTwins } from "./local-plugins/twins"
+import { FiledCardDates } from "./local-plugins/twins"
 import { deferGraph } from "./local-plugins/graph"
 import { PageTypeDispatcher } from "./quartz/plugins/pageTypes/dispatcher"
 
@@ -58,7 +57,7 @@ const latex = config.plugins.transformers.findIndex((t) => t.name === "Latex")
 if (latex === -1) throw new Error("garden: no Latex transformer to load per page")
 config.plugins.transformers[latex] = mathOnlyWhereUsed(config.plugins.transformers[latex])
 config.plugins.transformers.push(
-  CatalogueTwins(),
+  FiledCardDates(),
   ParagraphPerLine(),
   InlineDrawings(),
   PictureFloat(),
@@ -83,7 +82,7 @@ const header = [
   HomeLogo(),
   LibraryLink({ position: "header" }),
   StreamLink(),
-  LanguageSwitch(),
+  RussianToggle(),
   GardenStyles(),
   BookcaseScript(),
   RadarScript(),
@@ -154,8 +153,7 @@ if (graphs === 0) {
   )
 }
 config.plugins.emitters.push(
-  LegacyRedirects(),
-  SourceRedirects(),
+  FormerAddresses(),
   GardenBrand(),
   SiteFonts(),
   ContentCards(),

@@ -67,12 +67,6 @@ describe("the bibliography under a text", () => {
     assert.strictEqual(out.match(/<a /g)?.length, 1)
   })
 
-  test("the translation shows the inherited list under an English heading", () => {
-    const out = html(List, "en/posts/a")
-    assert.match(out, /<h2>Sources<\/h2>/)
-    assert.match(out, /href="\.\.\/\.\.\/ru\/library\/misbehaving"/)
-  })
-
   test("no section on a page without sources or on a card nobody names", () => {
     assert.strictEqual(html(List, "ru/posts/mention"), "")
     assert.strictEqual(html(List, "ru/library/misbehaving", [card, mention]), "")
@@ -82,7 +76,7 @@ describe("the bibliography under a text", () => {
 describe("the texts under a source card", () => {
   const List = SourceList()
 
-  test("one entry per translation pair with kind and date, the title escaped", () => {
+  test("a text that names the card, with kind and date, the title escaped", () => {
     const out = html(List, "ru/library/misbehaving")
     assert.match(out, /<h2>Тексты по источнику<\/h2>/)
     assert.ok(
@@ -96,9 +90,11 @@ describe("the texts under a source card", () => {
 
   test("an English card dates its texts day first, as the rest of the site does", () => {
     const enCard = file("en/library/misbehaving", { type: "book", title: "Misbehaving" })
-    const early = file("en/posts/a", { type: "post", title: "A", created: "2026-11-02" }, [
-      "ru/library/misbehaving",
-    ])
+    const early = file(
+      "en/posts/a",
+      { type: "post", title: "A", created: "2026-11-02", sources: ["[[misbehaving]]"] },
+      ["en/library/misbehaving"],
+    )
     const out = html(List, "en/library/misbehaving", [card, text, early, enCard])
     assert.ok(out.includes('post · <time datetime="2026-11-02T00:00:00Z">2 Nov 2026'), out)
   })
@@ -114,8 +110,11 @@ describe("the stock backlinks next to the typed section", () => {
   Stock.css = ".stock {}"
   const Backlinks = withoutSourceTexts(Stock)
 
-  test("a text listed under the card, in either language, is not repeated there", () => {
-    assert.strictEqual(html(Backlinks, "ru/library/misbehaving"), "<ul>ru/posts/mention</ul>")
+  test("a text listed under the card is not repeated there", () => {
+    assert.strictEqual(
+      html(Backlinks, "ru/library/misbehaving"),
+      "<ul>en/posts/aru/posts/mention</ul>",
+    )
     assert.strictEqual(
       html(Stock, "ru/library/misbehaving"),
       "<ul>ru/posts/aen/posts/aru/posts/mention</ul>",
@@ -133,7 +132,10 @@ describe("frontmatter links on their way to the content index", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "garden-sources-"))
   const write = (fp: string, frontmatter: string) => {
     fs.mkdirSync(path.dirname(path.join(dir, fp)), { recursive: true })
-    fs.writeFileSync(path.join(dir, fp), `---\n${frontmatter}\n---\n\nBody.\n`)
+    // The fixtures keep the names the site had under its language folders; the language itself
+    // is the page's property.
+    const lang = fp.startsWith("ru/") ? "\nlang: ru" : ""
+    fs.writeFileSync(path.join(dir, fp), `---\n${frontmatter}${lang}\n---\n\nBody.\n`)
   }
   write("ru/library/misbehaving.md", "type: book\naliases:\n  - Misbehaving")
   write("ru/library/draft-card.md", "type: book\ndraft: true")
@@ -185,10 +187,6 @@ describe("frontmatter links on their way to the content index", () => {
     assert.deepStrictEqual(linksOf("ru/posts/a", { type: "post", sources }), [
       "ru/library/misbehaving",
     ])
-  })
-
-  test("a translation without its own list gets the cards of its twin", () => {
-    assert.deepStrictEqual(linksOf("en/posts/a", { type: "post" }), ["ru/library/misbehaving"])
   })
 
   test("a card on the site whose frontmatter is unreadable here is no card, and is reported", async (t) => {

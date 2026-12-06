@@ -7,7 +7,7 @@ import type { QuartzTransformerPlugin } from "../quartz/plugins/types"
 import type { BuildCtx } from "../quartz/util/ctx"
 import { FilePath, slugifyFilePath } from "../quartz/util/path"
 import { frontmatterOf, isDraft } from "./frontmatter"
-import { languageOf } from "./languages"
+import { languageOf, registerLanguages } from "./languages"
 import { dayOf, formatDay } from "./stream-events"
 
 // Keyed by the file list, which a rebuild under --serve replaces on the same context.
@@ -29,6 +29,7 @@ export function publishedPages(ctx: BuildCtx): Map<string, Record<string, unknow
       if (frontmatter && !isDraft(frontmatter))
         notes.set(slugifyFilePath(fp as FilePath), frontmatter)
     }
+    registerLanguages(notes)
     pages.set(ctx.allFiles, notes)
   }
   return notes

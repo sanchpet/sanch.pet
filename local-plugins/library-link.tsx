@@ -8,7 +8,7 @@ import { CREAM, darken, HEX, INK, luminance, PALETTE } from "./bookcase/colours"
 import { plain, withoutLanguage } from "./bookcase/shelving"
 import { hashPath } from "./bookcase/geometry"
 import { f, outline, seeded, wobble } from "./hand"
-import { languageOf } from "./languages"
+import { SITE_LANGUAGE, languageOf } from "./languages"
 
 // A book card leads back to the library: a run of its shelf beside the logo, and an ex-libris
 // plate where the owner's text ends. Courses are not books, so they get neither.
@@ -211,9 +211,9 @@ export const LibraryLink = ((opts: { position: "header" | "end" }) => {
     // A plate closes a text; under three fields it would only repeat the shelf beside the logo.
     if (opts.position === "end" && !hasProse(props.tree)) return null
     const slug = props.fileData.slug as FullSlug
-    const lang = languageOf(slug) ?? "ru"
+    const lang = languageOf(slug) ?? SITE_LANGUAGE
     const w = WORDS[lang]
-    const href = resolveRelative(slug, `${lang}/library/index` as FullSlug)
+    const href = resolveRelative(slug, "library/index" as FullSlug)
     if (opts.position === "header")
       return (
         <a class="internal library-crumb" href={href} data-no-popover="true">

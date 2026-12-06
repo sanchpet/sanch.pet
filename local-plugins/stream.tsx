@@ -9,7 +9,8 @@ import {
   pathToRoot,
   resolveRelative,
 } from "../quartz/util/path"
-import { languageOf, type Language } from "./languages"
+import { feedSlug } from "./feed-atom"
+import { SITE_LANGUAGE, languageOf, type Language } from "./languages"
 import { ranRaces } from "./races"
 import { pictureSlug, thumbPath } from "./thumbs"
 import { RING, ringOf } from "./radar"
@@ -36,7 +37,7 @@ const UI = {
     radar: (ring: string) => `на радаре, «${ring}»`,
     moved: (was: string, ring: string) => `на радаре: «${was}» → «${ring}»`,
     ran: "пробежал",
-    foreign: "",
+    foreign: "Тексты на русском скрыты: их включает RU справа вверху.",
     empty: "Здесь пока пусто.",
     feed: ["Тексты приходят и в читалку: ", "лента Atom", "."],
   },
@@ -55,7 +56,7 @@ const UI = {
     radar: (ring: string) => `on the radar, “${ring}”`,
     moved: (was: string, ring: string) => `on the radar: “${was}” → “${ring}”`,
     ran: "ran",
-    foreign: "The card exists only in Russian so far.",
+    foreign: "Texts in Russian are not shown: RU at the top right turns them on.",
     empty: "Nothing here yet.",
     feed: ["Texts also come to a feed reader: ", "Atom feed", "."],
   },
@@ -118,12 +119,13 @@ export const Stream = (() => {
         ? [{ slug: file.slug, frontmatter: (file.frontmatter ?? {}) as Page["frontmatter"] }]
         : [],
     )
-    const years = byYear(rows(streamOf(pages, ranRaces(lang), lang, show)))
+    const years = byYear(rows(streamOf(pages, ranRaces(lang), show)))
     const bodies = new Map(allFiles.map((file) => [file.slug as string | undefined, file]))
     const href = (target: string) => resolveRelative(slug, target as FullSlug)
 
-    // A card shown from the other language is starred, as the catalogues star it.
-    let starred = false
+    // What is written in Russian stays out of the list until the reader turns Russian on.
+    const russian = (event: StreamEvent) => !!event.slug && languageOf(event.slug) === "ru"
+    let hidden = false
     const target = (event: StreamEvent) => {
       if (!event.slug) {
         return (
@@ -133,19 +135,15 @@ export const Stream = (() => {
         )
       }
       const foreign = languageOf(event.slug) !== lang
-      if (foreign) starred = true
       return (
-        <>
-          <a
-            class="internal p-name u-url"
-            href={href(event.slug)}
-            lang={foreign ? languageOf(event.slug) : undefined}
-            hreflang={foreign ? languageOf(event.slug) : undefined}
-          >
-            {event.title}
-          </a>
-          {foreign && <span class="stream-star">*</span>}
-        </>
+        <a
+          class="internal p-name u-url"
+          href={href(event.slug)}
+          lang={foreign ? languageOf(event.slug) : undefined}
+          hreflang={foreign ? languageOf(event.slug) : undefined}
+        >
+          {event.title}
+        </a>
       )
     }
 
@@ -194,11 +192,18 @@ export const Stream = (() => {
       return htmlToJsx(fileData.filePath as FilePath, root)
     }
 
+    // A row drops its day when the row above has it. Which row is above depends on whether
+    // the Russian rows are shown, so a row knows both answers.
     let previous = ""
+    let previousShown = ""
     const row = (item: Row) => {
       const [first] = item.events
-      const sameDay = item.day === previous && item.verb !== "noted"
+      const inRussian = item.events.every(russian)
+      const dated = item.verb !== "noted"
+      const sameDay = item.day === previous && dated
+      const sameDayShown = item.day === previousShown && dated
       previous = item.day
+      if (!inRussian) previousShown = item.day
       const day = (
         <time class="dt-published" datetime={item.day}>
           {formatDay(item.day, lang, "short")}
@@ -206,8 +211,13 @@ export const Stream = (() => {
       )
       const verb = verbOf(item, ui, lang, show.length === 1)
       const alone = item.events.length === 1
+      if (inRussian) hidden = true
+      const same = `${sameDay ? " is-same-day" : ""}${sameDayShown ? " is-same-day-en" : ""}`
       return (
-        <li class={`stream-row h-entry is-${item.verb}${sameDay ? " is-same-day" : ""}`}>
+        <li
+          class={`stream-row h-entry is-${item.verb}${same}`}
+          data-text-lang={inRussian ? "ru" : undefined}
+        >
           {item.verb === "noted" ? (
             <a class="stream-day internal u-url" href={href(first.slug!)}>
               {day}
@@ -255,7 +265,7 @@ export const Stream = (() => {
       <section class="stream h-feed">
         <a
           class="stream-rss"
-          href={`/${lang}/feed.xml`}
+          href={`/${feedSlug(lang)}.xml`}
           type="application/atom+xml"
           data-router-ignore
         >
@@ -263,10 +273,10 @@ export const Stream = (() => {
         </a>
         {years.length === 0 && <p class="stream-empty">{ui.empty}</p>}
         {body}
-        {starred && ui.foreign && <p class="stream-foreign">* {ui.foreign}</p>}
+        {hidden && <p class="stream-foreign stream-russian">{ui.foreign}</p>}
         <p class="stream-feed">
           {ui.feed[0]}
-          <a href={`/${lang}/feed.xml`} data-router-ignore>
+          <a href={`/${feedSlug(lang)}.xml`} data-router-ignore>
             {ui.feed[1]}
           </a>
           {ui.feed[2]}
@@ -330,7 +340,8 @@ export const Stream = (() => {
 .stream .stream-row a.stream-day:hover {
   color: var(--tertiary) !important;
 }
-.stream .is-same-day .stream-day {
+html[data-russian] .stream .is-same-day .stream-day,
+html:not([data-russian]) .stream .is-same-day-en .stream-day {
   visibility: hidden;
 }
 .stream .stream-what {
@@ -460,7 +471,8 @@ hr:has(+ .page-footer .stream),
     grid-template-columns: minmax(0, 1fr);
     padding: 0.5rem 0;
   }
-  .stream .is-same-day .stream-day {
+  html[data-russian] .stream .is-same-day .stream-day,
+  html:not([data-russian]) .stream .is-same-day-en .stream-day {
     display: none;
   }
 }
@@ -475,8 +487,8 @@ export const StreamLink = (() => {
   const Link: QuartzComponent = ({ fileData, allFiles }) => {
     const slug = fileData.slug
     if (!slug) return null
-    const lang: Language = languageOf(slug) ?? "ru"
-    const target = `${lang}/stream`
+    const lang: Language = languageOf(slug) ?? SITE_LANGUAGE
+    const target = "stream"
     if (!allFiles.some((file) => file.slug === target)) return null
     const classes = (fileData.frontmatter as { cssclasses?: unknown } | undefined)?.cssclasses
     if (Array.isArray(classes) && classes.includes("home")) return null

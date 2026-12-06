@@ -6,27 +6,27 @@ import { describe, test } from "node:test"
 import { fileSources, plan, stamped } from "./sources"
 
 describe("plan", () => {
-  test("a card under sources/ goes to the same section of the English tree", () => {
+  test("a card under sources/ goes to the section of its kind", () => {
     const { moves, taken } = plan([
       "sources/library/deep-work.md",
       "sources/courses/kleppmann.md",
-      "en/library/index.md",
+      "library/index.md",
       "ru/posts/a.md",
     ])
     assert.deepStrictEqual(
       [...moves],
       [
-        ["sources/library/deep-work.md", "en/library/deep-work.md"],
-        ["sources/courses/kleppmann.md", "en/courses/kleppmann.md"],
+        ["sources/library/deep-work.md", "library/deep-work.md"],
+        ["sources/courses/kleppmann.md", "courses/kleppmann.md"],
       ],
     )
     assert.deepStrictEqual(taken, [])
   })
 
   test("a card already in the tree is a second record of the source", () => {
-    const { moves, taken } = plan(["sources/library/x.md", "en/library/x.md"])
+    const { moves, taken } = plan(["sources/library/x.md", "library/x.md"])
     assert.strictEqual(moves.size, 0)
-    assert.deepStrictEqual(taken, ["en/library/x.md"])
+    assert.deepStrictEqual(taken, ["library/x.md"])
   })
 })
 
@@ -62,7 +62,7 @@ describe("fileSources", () => {
     fileSources(root, () => "2026-12-05T15:12:43+00:00")
     assert.strictEqual(fs.existsSync(path.join(root, "sources/library/deep-work.md")), false)
     assert.strictEqual(
-      fs.readFileSync(path.join(root, "en/library/deep-work.md"), "utf8"),
+      fs.readFileSync(path.join(root, "library/deep-work.md"), "utf8"),
       '---\ntype: book\noriginal_changed: "2026-12-05T15:12:43+00:00"\n---\n',
     )
     assert.strictEqual(
@@ -72,8 +72,8 @@ describe("fileSources", () => {
   })
 
   test("stops when a card would land on an existing one", () => {
-    const root = checkout({ "sources/library/x.md": "a", "en/library/x.md": "b" })
-    assert.throws(() => fileSources(root), /en\/library\/x\.md/)
-    assert.strictEqual(fs.readFileSync(path.join(root, "en/library/x.md"), "utf8"), "b")
+    const root = checkout({ "sources/library/x.md": "a", "library/x.md": "b" })
+    assert.throws(() => fileSources(root), /library\/x\.md/)
+    assert.strictEqual(fs.readFileSync(path.join(root, "library/x.md"), "utf8"), "b")
   })
 })

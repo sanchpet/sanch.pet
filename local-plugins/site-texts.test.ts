@@ -14,11 +14,20 @@ const put = (file: string, text: string) => {
   fs.writeFileSync(path.join(content, file), text)
 }
 put(
-  "ru/site.md",
+  "site.md",
   [
+    "---",
+    "aliases: [Site]",
+    "feed: not this",
+    "---",
+    "",
     "Вступление до первого раздела не текст.",
     "",
-    "## Feed ",
+    "## feed",
+    "",
+    "The body only.",
+    "",
+    "## Feed RU ",
     "",
     "Первый абзац с [ссылкой](https://example.org/).",
     "",
@@ -28,15 +37,14 @@ put(
     "",
     "Второй абзац.",
     "",
-    "## language",
+    "## language ru",
     "",
     "  ",
   ].join("\n"),
 )
-put("en/site.md", "---\naliases: [Site]\nfeed: not this\n---\n\n## feed\n\nThe body only.\n")
 
 describe("site texts", () => {
-  test("each ## section of the file is a text, its key matched loosely", () => {
+  test("each ## section is a text, a Russian one named with the language after its key", () => {
     assert.strictEqual(
       siteText(content, "ru", "feed"),
       "Первый абзац с [ссылкой](https://example.org/).\n\n```md\n## language\n```\n\nВторой абзац.",
@@ -62,15 +70,15 @@ describe("site texts", () => {
     const config = parse(fs.readFileSync("quartz.config.yaml", "utf8"))
     const ignore: string[] = config.configuration.ignorePatterns
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "site-glob-"))
-    const files = ["ru/site.md", "en/site.md", "ru/site/x.md", "ru/posts/site.md", "en/sites.md"]
+    const files = ["site.md", "site/x.md", "posts/site.md", "sites.md", "sources/library/x.md"]
     for (const file of files) {
       fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true })
       fs.writeFileSync(path.join(dir, file), "")
     }
     const built = (await globby("**/*.*", { cwd: dir, ignore })).sort()
-    assert.deepStrictEqual(built, ["en/sites.md", "ru/posts/site.md", "ru/site/x.md"])
+    assert.deepStrictEqual(built, ["posts/site.md", "site/x.md", "sites.md"])
     // The watcher of `quartz build --serve` matches the same patterns with minimatch.
     const watched = files.filter((file) => !ignore.some((pattern) => minimatch(file, pattern)))
-    assert.deepStrictEqual(watched.sort(), ["en/sites.md", "ru/posts/site.md", "ru/site/x.md"])
+    assert.deepStrictEqual(watched.sort(), ["posts/site.md", "site/x.md", "sites.md"])
   })
 })

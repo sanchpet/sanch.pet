@@ -141,7 +141,7 @@ export const SourceTextsInPlace: QuartzTransformerPlugin = () => ({
         if (at < 0) return
         const lang = languageOf(slug) === "en" ? "en" : "ru"
         const ui = UI[lang]
-        const texts = textsFor(sourcesOnDisk(ctx).texts.get(slug) ?? [], lang)
+        const texts = textsFor(sourcesOnDisk(ctx).texts.get(slug) ?? [])
         if (!texts.length) return
         const item = (text: (typeof texts)[number]): ListItem => ({
           type: "listItem",
@@ -207,7 +207,7 @@ export const SourceList = (() => {
     const sources = sourcesOf(allFiles, ctx)
     const references = sources.references.get(slug) ?? []
     const placed = (fileData as { sourceTextsPlaced?: boolean }).sourceTextsPlaced
-    const texts = placed ? [] : textsFor(sources.texts.get(slug) ?? [], lang)
+    const texts = placed ? [] : textsFor(sources.texts.get(slug) ?? [])
     const href = (target: string) => resolveRelative(slug, target as FullSlug)
 
     return (

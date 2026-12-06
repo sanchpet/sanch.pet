@@ -4,67 +4,55 @@ import type { QuartzComponent, QuartzComponentConstructor } from "../quartz/comp
 import type { QuartzEmitterPlugin, QuartzTransformerPlugin } from "../quartz/plugins/types"
 import { write } from "../quartz/plugins/emitters/helpers"
 import { FilePath, FullSlug, resolveRelative, simplifySlug } from "../quartz/util/path"
-import type { BuildCtx } from "../quartz/util/ctx"
-import { publishedSlugs } from "./garden"
-import { isSource } from "./kinds"
-import { LANGUAGES, inLanguage, languageOf, relinked, twinsOf, type Language } from "./languages"
+import { publishedPages, publishedSlugs } from "./garden"
+import { LANGUAGES, formerAddresses, languageFrom, languageOf, relinked } from "./languages"
 import { plainText, siteText } from "./site-texts"
 // @ts-ignore
-import script from "./language-switch.inline"
+import script from "./russian-toggle.inline"
 // @ts-ignore
-import rootScript from "./language-root.inline"
+import headScript from "./russian-head.inline"
 
 export { LANGUAGES, languageOf }
 
-const LABELS: Record<Language, { short: string; name: string; missing: string }> = {
-  ru: { short: "RU", name: "Русский", missing: "Русской версии пока нет" },
-  en: { short: "EN", name: "English", missing: "No English version yet" },
-}
-
-// The page language comes from its folder, so the texts need no extra frontmatter.
+// A text says its language in frontmatter; the page carries it either way, for <html lang>.
 export const PageLanguage: QuartzTransformerPlugin = () => ({
   name: "PageLanguage",
-  markdownPlugins() {
+  markdownPlugins(ctx) {
+    // Fills the register of languages in this thread: most code asks by slug.
+    publishedPages(ctx)
     return [
       () => (_tree, file) => {
-        const lang = languageOf(file.data.slug)
-        if (!lang) return
         file.data.frontmatter ??= { title: file.stem ?? "" }
-        file.data.frontmatter.lang ??= lang
+        file.data.frontmatter.lang = languageFrom(file.data.frontmatter)
       },
     ]
   },
 })
 
-// A wikilink resolves by note name, and both language folders hold the same names.
-// Point every link at the page's own language when that version exists, else at the other one.
+// A wikilink names a note, and Quartz leaves it unresolved when the name sits deeper than the
+// link says; match it by path suffix, the shortest address first. A link written to an address
+// from the language folders (a drawing keeps such links) leads where that address leads now.
 export const LanguageLinks: QuartzTransformerPlugin = () => ({
   name: "LanguageLinks",
   htmlPlugins(ctx) {
     const published = publishedSlugs(ctx)
-    // Quartz leaves a link ambiguous when the name exists in both folders; match it by path suffix.
-    const resolve = (target: string, lang: Language): FullSlug | undefined => {
-      if (published.has(target)) {
-        const twin = languageOf(target) && inLanguage(target, lang)
-        return (twin && published.has(twin) ? twin : target) as FullSlug
-      }
-      const matches = [...published].filter(
-        (slug) => slug.endsWith(`/${target}`) && languageOf(slug),
-      )
-      const own = matches.filter((slug) => languageOf(slug) === lang)
-      const pick = (list: string[]) => list.sort((a, b) => a.length - b.length)[0]
-      return (pick(own) ?? pick(matches)) as FullSlug | undefined
+    const former = formerPages(publishedPages(ctx), published)
+    const resolve = (target: string): FullSlug | undefined => {
+      if (published.has(target)) return target as FullSlug
+      // A link to a section's page comes out of the stock resolver without its `index`.
+      if (published.has(`${target}/index`)) return `${target}/index` as FullSlug
+      if (former.has(target)) return former.get(target) as FullSlug
+      const matches = [...published].filter((slug) => slug.endsWith(`/${target}`))
+      return matches.sort((a, b) => a.length - b.length)[0] as FullSlug | undefined
     }
     return [
       () => (tree: Root, file) => {
         const from = file.data.slug!
-        const lang = languageOf(from)
-        if (!lang) return
         visit(tree, "element", (node: Element) => {
           if (node.tagName !== "a") return
           const target = node.properties?.["data-slug"]
           if (typeof target !== "string") return
-          const resolved = resolve(target, lang)
+          const resolved = resolve(target)
           if (!resolved || resolved === target) return
           const [, anchor] = String(node.properties.href ?? "").split("#")
           node.properties["data-slug"] = resolved
@@ -77,102 +65,88 @@ export const LanguageLinks: QuartzTransformerPlugin = () => ({
   },
 })
 
-const redirect = (ctx: BuildCtx, from: FullSlug, to: FullSlug, title: unknown) =>
-  write({
-    ctx,
-    slug: from,
-    ext: ".html",
-    content: `<!DOCTYPE html>
-<html lang="${languageOf(to) ?? "en"}"><head><meta charset="utf-8"><title>${title ?? ""}</title>
-<link rel="canonical" href="https://${ctx.cfg.configuration.baseUrl}/${to.replace(/(^|\/)index$/, "$1")}"><meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="0; url=${resolveRelative(from, to)}"></head></html>
+// Where each address the site no longer has leads now. The texts lived in a folder per
+// language, so every page answers at `ru/<slug>` and `en/<slug>` too; a page that was renamed
+// in the move claims its old address in frontmatter `formerly`, and that claim wins.
+export function formerPages(
+  pages: Map<string, Record<string, unknown>>,
+  taken: Set<string>,
+): Map<string, string> {
+  const former = new Map<string, string>()
+  for (const [slug, frontmatter] of pages) {
+    for (const old of [frontmatter.formerly ?? []].flat()) {
+      if (typeof old === "string" && !taken.has(old)) former.set(old.replace(/\/$/, "/index"), slug)
+    }
+  }
+  // A folder of notes is listed on a page of its own, which the notes do not name.
+  const listings = [...pages.keys()].flatMap((slug) =>
+    slug
+      .split("/")
+      .slice(0, -1)
+      .map((_, depth, folders) => `${folders.slice(0, depth + 1).join("/")}/index`),
+  )
+  for (const slug of new Set([...pages.keys(), ...listings])) {
+    for (const old of formerAddresses(slug)) {
+      if (!taken.has(old) && !former.has(old)) former.set(old, slug)
+    }
+  }
+  return former
+}
+
+export const FormerAddresses: QuartzEmitterPlugin = () => ({
+  name: "FormerAddresses",
+  async *emit(ctx) {
+    const pages = publishedPages(ctx)
+    const base = `https://${ctx.cfg.configuration.baseUrl}`
+    for (const [old, slug] of formerPages(pages, publishedSlugs(ctx))) {
+      const named = pages.get(slug) ?? {}
+      const title = String([named.title ?? named.aliases ?? ""].flat()[0]).replace(
+        /[&<>]/g,
+        (mark) => `&#${mark.charCodeAt(0)};`,
+      )
+      yield write({
+        ctx,
+        slug: old as FullSlug,
+        ext: ".html",
+        content: `<!DOCTYPE html>
+<html lang="${languageOf(slug)}"><head><meta charset="utf-8"><title>${title}</title>
+<link rel="canonical" href="${base}/${slug.replace(/(^|\/)index$/, "$1")}"><meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url=${resolveRelative(old as FullSlug, slug as FullSlug)}"></head></html>
 `,
-  }) as Promise<FilePath>
-
-// The texts lived at the site root before the language folders; their old addresses keep working.
-export const LegacyRedirects: QuartzEmitterPlugin = () => ({
-  name: "LegacyRedirects",
-  async *emit(ctx, content) {
-    const published = publishedSlugs(ctx)
-    for (const [, file] of content) {
-      const slug = file.data.slug!
-      if (languageOf(slug) !== "ru") continue
-      const legacy = slug.slice("ru/".length) as FullSlug
-      if (published.has(legacy)) continue
-      yield redirect(ctx, legacy, slug, file.data.frontmatter?.title)
+      }) as Promise<FilePath>
     }
   },
 })
 
-// A source has one card, in one language; its address in the other language leads to it. The
-// cards had a copy per language before, and those addresses keep working.
-export const SourceRedirects: QuartzEmitterPlugin = () => ({
-  name: "SourceRedirects",
-  async *emit(ctx, content) {
-    const published = publishedSlugs(ctx)
-    for (const [, file] of content) {
-      const slug = file.data.slug!
-      if (!isSource(file.data.frontmatter?.type) || !published.has(slug)) continue
-      for (const twin of twinsOf(slug)) {
-        if (published.has(twin)) continue
-        yield redirect(ctx, twin as FullSlug, slug, file.data.frontmatter?.title)
-      }
-    }
-  },
-})
+const TOGGLE = {
+  label: "RU",
+  name: "Russian texts",
+  note: "Some texts here are written in Russian. They stay out of the lists until you turn them on.",
+}
 
-export const LanguageSwitch = (() => {
-  const Switch: QuartzComponent = ({ fileData, ctx }) => {
-    const slug = fileData.slug!
-    const current = languageOf(slug)
-    const published = publishedSlugs(ctx)
-    const noteOf = (lang: Language) => {
-      const text = siteText(ctx.argv.directory, lang, "language")
-      return text && plainText(text)
-    }
+// The site is English; the texts written in Russian are listed only for a reader who asks,
+// as on linusakesson.net. One option at the top right, filled while Russian is shown.
+export const RussianToggle = (() => {
+  const Toggle: QuartzComponent = ({ ctx }) => {
+    const own = siteText(ctx.argv.directory, "en", "russian")
     return (
-      <nav class="language-switch" aria-label="Language / Язык">
-        {LANGUAGES.map((lang) => {
-          const twin = current ? inLanguage(slug, lang) : undefined
-          const translated = twin !== undefined && published.has(twin)
-          const missing = current !== undefined && lang !== current && !translated
-          const target = translated ? twin : (`${lang}/index` as FullSlug)
-          const note = noteOf(lang)
-          const option =
-            lang === current ? (
-              <span class="active" lang={lang} aria-current="true">
-                {LABELS[lang].short}
-              </span>
-            ) : (
-              <a
-                href={resolveRelative(slug, target)}
-                lang={lang}
-                hreflang={lang}
-                aria-label={missing ? LABELS[lang].missing : LABELS[lang].name}
-                class={translated ? "twin" : missing ? "missing" : "home"}
-                data-lang={lang}
-                {...(translated ? { "data-router-ignore": "" } : {})}
-              >
-                {LABELS[lang].short}
-              </a>
-            )
-          return (
-            <span class="language-option">
-              {option}
-              <span class="language-note" role="tooltip" lang={lang}>
-                <strong>{missing ? LABELS[lang].missing : LABELS[lang].name}</strong>
-                {note && <span>{note}</span>}
-              </span>
-            </span>
-          )
-        })}
+      <nav class="language-switch" aria-label="Languages">
+        <span class="language-option">
+          <button type="button" class="russian-toggle" aria-pressed="false" lang="en">
+            {TOGGLE.label}
+          </button>
+          <span class="language-note" role="tooltip" lang="en">
+            <strong>{TOGGLE.name}</strong>
+            <span>{own ? plainText(own) : TOGGLE.note}</span>
+          </span>
+        </span>
       </nav>
     )
   }
 
-  Switch.beforeDOMLoaded = rootScript
-  Switch.afterDOMLoaded = script
-  Switch.css = `
+  Toggle.beforeDOMLoaded = headScript
+  Toggle.afterDOMLoaded = script
+  Toggle.css = `
 .language-switch {
   display: flex;
   gap: 0.25rem;
@@ -254,6 +228,34 @@ export const LanguageSwitch = (() => {
     opacity: 0;
   }
 }
+
+.russian-toggle {
+  border: 0;
+  font: inherit;
+  color: var(--darkgray);
+  background: transparent;
+  cursor: pointer;
+}
+.russian-toggle:hover {
+  color: var(--secondary);
+}
+.russian-toggle[aria-pressed="true"] {
+  color: var(--light);
+  background: var(--secondary);
+}
+/* A Russian text in a list: out of the page until the reader turns Russian on. */
+html:not([data-russian]) [data-text-lang="ru"] {
+  display: none;
+}
+/* A year of the stream that holds nothing else goes with them. */
+html:not([data-russian]) .stream-list:not(:has(> li:not([data-text-lang="ru"]))),
+html:not([data-russian]) .stream-year:has(+ .stream-list:not(:has(> li:not([data-text-lang="ru"])))) {
+  display: none;
+}
+/* The stream says that Russian texts are hidden only while they are. */
+html[data-russian] .stream-russian {
+  display: none;
+}
 `
-  return Switch
+  return Toggle
 }) satisfies QuartzComponentConstructor

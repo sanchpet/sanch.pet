@@ -1,6 +1,7 @@
 import type { QuartzComponent, QuartzComponentConstructor } from "../quartz/components/types"
 import { FullSlug, resolveRelative } from "../quartz/util/path"
 import { publishedSlugs } from "./garden"
+import { feedSlug } from "./feed-atom"
 import { languageOf, type Language } from "./languages"
 
 const COLOPHON: Record<Language, string> = {
@@ -19,7 +20,7 @@ export const SiteFooter = (() => {
     const slug = fileData.slug as FullSlug
     const lang = languageOf(slug)
     if (!lang) return null
-    const colophon = `${lang}/colophon` as FullSlug
+    const colophon = "colophon" as FullSlug
     const showColophon = slug !== colophon && publishedSlugs(ctx).has(colophon)
     return (
       <p class="site-footer">
@@ -31,7 +32,7 @@ export const SiteFooter = (() => {
         <a class="external" href={GITHUB} rel="me">
           github
         </a>
-        <a href={`/${lang}/feed.xml`} type="application/atom+xml" data-router-ignore>
+        <a href={`/${feedSlug(lang)}.xml`} type="application/atom+xml" data-router-ignore>
           rss
         </a>
         <a class="external" href={LICENCE(lang)} rel="license">
