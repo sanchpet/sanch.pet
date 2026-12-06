@@ -61,9 +61,9 @@ jobs:
       - name: Print the pictures
         run: npx tsx scripts/prints/cli.ts content
 
-      # The texts keep a book or a course once, outside the language folders.
-      - name: File the sources into the catalogue
-        run: npx tsx scripts/sources/cli.ts content
+      # The texts are grouped by folders the site does not have (sources/, writings/).
+      - name: File the texts into the site's sections
+        run: npx tsx scripts/filing/cli.ts content
 
       - name: Build
         run: |

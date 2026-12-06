@@ -18,8 +18,10 @@ configuration:
     - "**/*.excalidraw.md"
     # What the site itself says (feed note, language note); local-plugins/site-texts.ts reads it.
     - site.md
-    # The cards of books and courses; scripts/sources files them into their sections.
+    # The folders the texts are grouped by in the vault; scripts/filing files what they hold
+    # into the site's sections (local-plugins/filing.ts).
     - sources/**
+    - writings/**
     # Quartz's own icon and social card; local-plugins/brand.tsx emits ours.
     - icon.png
     - og-image.png
