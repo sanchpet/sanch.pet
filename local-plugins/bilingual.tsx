@@ -4,8 +4,10 @@ import type { QuartzComponent, QuartzComponentConstructor } from "../quartz/comp
 import type { QuartzEmitterPlugin, QuartzTransformerPlugin } from "../quartz/plugins/types"
 import { write } from "../quartz/plugins/emitters/helpers"
 import { FilePath, FullSlug, resolveRelative, simplifySlug } from "../quartz/util/path"
+import type { BuildCtx } from "../quartz/util/ctx"
 import { publishedSlugs } from "./garden"
-import { LANGUAGES, inLanguage, languageOf, relinked, type Language } from "./languages"
+import { isSource } from "./kinds"
+import { LANGUAGES, inLanguage, languageOf, relinked, twinsOf, type Language } from "./languages"
 import { plainText, siteText } from "./site-texts"
 // @ts-ignore
 import script from "./language-switch.inline"
@@ -75,6 +77,18 @@ export const LanguageLinks: QuartzTransformerPlugin = () => ({
   },
 })
 
+const redirect = (ctx: BuildCtx, from: FullSlug, to: FullSlug, title: unknown) =>
+  write({
+    ctx,
+    slug: from,
+    ext: ".html",
+    content: `<!DOCTYPE html>
+<html lang="${languageOf(to) ?? "en"}"><head><meta charset="utf-8"><title>${title ?? ""}</title>
+<link rel="canonical" href="https://${ctx.cfg.configuration.baseUrl}/${to.replace(/(^|\/)index$/, "$1")}"><meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url=${resolveRelative(from, to)}"></head></html>
+`,
+  }) as Promise<FilePath>
+
 // The texts lived at the site root before the language folders; their old addresses keep working.
 export const LegacyRedirects: QuartzEmitterPlugin = () => ({
   name: "LegacyRedirects",
@@ -85,17 +99,24 @@ export const LegacyRedirects: QuartzEmitterPlugin = () => ({
       if (languageOf(slug) !== "ru") continue
       const legacy = slug.slice("ru/".length) as FullSlug
       if (published.has(legacy)) continue
-      const target = `https://${ctx.cfg.configuration.baseUrl}/${slug.replace(/(^|\/)index$/, "$1")}`
-      yield write({
-        ctx,
-        slug: legacy,
-        ext: ".html",
-        content: `<!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><title>${file.data.frontmatter?.title ?? ""}</title>
-<link rel="canonical" href="${target}"><meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="0; url=${resolveRelative(legacy, slug)}"></head></html>
-`,
-      }) as Promise<FilePath>
+      yield redirect(ctx, legacy, slug, file.data.frontmatter?.title)
+    }
+  },
+})
+
+// A source has one card, in one language; its address in the other language leads to it. The
+// cards had a copy per language before, and those addresses keep working.
+export const SourceRedirects: QuartzEmitterPlugin = () => ({
+  name: "SourceRedirects",
+  async *emit(ctx, content) {
+    const published = publishedSlugs(ctx)
+    for (const [, file] of content) {
+      const slug = file.data.slug!
+      if (!isSource(file.data.frontmatter?.type) || !published.has(slug)) continue
+      for (const twin of twinsOf(slug)) {
+        if (published.has(twin)) continue
+        yield redirect(ctx, twin as FullSlug, slug, file.data.frontmatter?.title)
+      }
     }
   },
 })

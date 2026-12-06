@@ -22,6 +22,8 @@ git clone https://github.com/sanchpet/texts ../texts
 npx quartz build -d ../texts --serve
 ```
 
+The texts keep books and courses once, under `sources/`; `npx tsx scripts/sources/cli.ts ../texts` files them into the English catalogue of the clone, and without it the shelves are empty.
+
 The pictures come out in colour that way. To see them as the site prints them, build from a clean clone of the texts after `npx tsx scripts/prints/cli.ts ../texts`; it rewrites that clone (pictures and links), and `git -C ../texts checkout . && git -C ../texts clean -fd` restores it.
 
 Without the race feed at `races-feed/events.json` (branch `public` of [sanchpet/races](https://github.com/sanchpet/races)) the race calendar builds empty. Checks: `npm test`, `npm run check`.

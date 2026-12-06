@@ -26,6 +26,9 @@ export const SHARED = [
 // Set on a card whose other-language card exists, so a base view can list each source once.
 export const TWINNED = "twinned"
 
+// On a card the build wrote from its original (scripts/localize): when the original last changed.
+export const ORIGINAL_CHANGED = "original_changed"
+
 export function fillFromTwin(
   own: Record<string, unknown>,
   twin: Record<string, unknown>,
@@ -56,6 +59,8 @@ export const CatalogueTwins: QuartzTransformerPlugin = () => ({
         const fm = file.data.frontmatter as Record<string, unknown> | undefined
         const own = file.data.relativePath
         if (!fm || !own || !isSource(fm.type)) return
+        const changed = new Date(String(fm[ORIGINAL_CHANGED] ?? ""))
+        if (file.data.dates && !isNaN(changed.getTime())) file.data.dates.modified = changed
         for (const twin of twinFiles(own)) {
           if (!files.has(twin as never)) continue
           const other = frontmatterOf(fs.readFileSync(path.join(ctx.argv.directory, twin), "utf8"))

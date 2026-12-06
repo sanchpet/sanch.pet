@@ -4,6 +4,7 @@ import {
   LanguageLinks,
   LanguageSwitch,
   LegacyRedirects,
+  SourceRedirects,
   PageLanguage,
 } from "./local-plugins/bilingual"
 import { GardenStyles } from "./local-plugins/garden-styles"
@@ -154,6 +155,7 @@ if (graphs === 0) {
 }
 config.plugins.emitters.push(
   LegacyRedirects(),
+  SourceRedirects(),
   GardenBrand(),
   SiteFonts(),
   ContentCards(),

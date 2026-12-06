@@ -1,3 +1,4 @@
+import { isSource } from "./kinds"
 import { LANGUAGES, languageOf, twinsOf, type Language } from "./languages"
 
 // `translation` sits on the translated page only: `machine` is the AI's translation the owner has
@@ -70,14 +71,15 @@ export function translationProblems(
   pages: { slug: string; frontmatter: Record<string, unknown> }[],
 ): string[] {
   const slugs = new Set(pages.map((page) => page.slug))
-  return pages.flatMap(({ slug, frontmatter: { translation } }) => {
+  return pages.flatMap(({ slug, frontmatter: { translation, type } }) => {
     if (translation === undefined || translation === null) return []
     if (!translationOf(translation)) {
       return [`${slug}: unknown translation ${JSON.stringify(translation)}, no mark shown`]
     }
     if (!languageOf(slug)) return [`${slug}: translation set outside a language folder`]
     if (isHome(slug)) return [`${slug}: the home page is the owner's own text, no mark shown`]
-    if (!originalOf(slug, slugs)) {
+    // A source has one card: its words are translated, and there is no page they came from.
+    if (!isSource(type) && !originalOf(slug, slugs)) {
       const others = LANGUAGES.filter((lang) => lang !== languageOf(slug)).join("/")
       return [`${slug}: translation set but no ${others} original at the same path`]
     }

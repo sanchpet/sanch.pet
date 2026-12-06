@@ -169,6 +169,14 @@ describe("the build log", () => {
     ])
   })
 
+  test("a source card with translated words needs no original", () => {
+    const card = {
+      slug: "en/library/deep-work",
+      frontmatter: { type: "book", translation: "machine" },
+    }
+    assert.deepStrictEqual(translationProblems([card]), [])
+  })
+
   test("a translation on the home page is reported, not shown", () => {
     assert.deepStrictEqual(translationProblems([page("ru/index"), page("en/index", "machine")]), [
       "en/index: the home page is the owner's own text, no mark shown",
