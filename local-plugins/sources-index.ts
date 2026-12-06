@@ -5,7 +5,7 @@
 import { timestamp } from "./feed-atom"
 import { translationProblems } from "./translation"
 import { isSource, isText, isUnknownType } from "./kinds"
-import { languageOf, twinsOf } from "./languages"
+import { languageOf } from "./languages"
 import { seriesProblems } from "./series-index"
 
 export type Page = { slug: string; frontmatter: Record<string, unknown> }
@@ -148,17 +148,11 @@ export function buildSources(pages: Page[], normalise = (target: string) => targ
 
   for (const page of pages) {
     if (!isText(page.frontmatter.type)) continue
-    // A translation without a list of its own takes its twin's; an empty list is a list.
     const own = page.frontmatter.sources
-    const twin =
-      own === undefined || own === null
-        ? twinsOf(page.slug).find((slug) => bySlug.get(slug)?.frontmatter.sources != null)
-        : undefined
-    const inherited = twin && bySlug.get(twin)!.frontmatter.sources
     const lang = languageOf(page.slug)
     const seen = new Set<string>()
     const references: Reference[] = []
-    for (const item of parseSources(inherited ?? own)) {
+    for (const item of parseSources(own)) {
       let ref: Reference | undefined
       if ("text" in item) {
         ref = { title: item.text }
@@ -168,18 +162,15 @@ export function buildSources(pages: Page[], normalise = (target: string) => targ
         const source = `${page.slug}: source ${JSON.stringify(item.target)}`
         if (matches.length > 0) {
           ref = referenceTo(bySlug.get(matches[0])!)
-          if (matches.length > 1 && !inherited) {
+          if (matches.length > 1) {
             problems.add(
               `${source} names several cards (${matches.join(", ")}), the first is taken: a folder in the link tells them apart`,
             )
           }
         } else {
           if (item.label) ref = { title: item.label }
-          // The owner of the list reports it once; the translation would only repeat it.
-          if (!inherited) {
-            const fate = item.label ? "shown as text" : "left out: it has no label"
-            problems.add(`${source} is not a published source card, ${fate}`)
-          }
+          const fate = item.label ? "shown as text" : "left out: it has no label"
+          problems.add(`${source} is not a published source card, ${fate}`)
         }
       }
       if (!ref) continue
@@ -201,16 +192,9 @@ export function buildSources(pages: Page[], normalise = (target: string) => targ
   return sources
 }
 
-// One entry per translation pair, in the reader's language when there is one; newest first.
-export function textsFor(listings: Listing[], lang: string | undefined): Listing[] {
-  const pairs = new Map<string, Listing>()
-  for (const listing of listings) {
-    const own = languageOf(listing.slug)
-    const key = own ? listing.slug.slice(own.length) : listing.slug
-    const kept = pairs.get(key)
-    if (!kept || (own === lang && languageOf(kept.slug) !== lang)) pairs.set(key, listing)
-  }
-  return [...pairs.values()].sort(
+// The texts that name a source, newest first.
+export function textsFor(listings: Listing[]): Listing[] {
+  return [...listings].sort(
     (a, b) => compare(b.published ?? "", a.published ?? "") || compare(a.slug, b.slug),
   )
 }

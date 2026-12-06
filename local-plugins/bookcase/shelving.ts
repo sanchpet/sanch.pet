@@ -18,22 +18,16 @@ export interface Shelved {
   foreign: boolean
 }
 
-export const withoutLanguage = (slug: string) =>
-  languageOf(slug) ? slug.slice(slug.indexOf("/") + 1) : slug
+// What names a card on the shelves. It dropped the card's language folder while there was one.
+export const withoutLanguage = (slug: string) => slug
 export const statusOf = (book: Shelved) =>
   typeof book.entry.properties.status === "string" ? book.entry.properties.status : ""
 // A book begun or waiting is not on the shelves.
 export const shelved = (book: Shelved) => !["later", "in-progress"].includes(statusOf(book))
 
-// A book has one card; where both languages have it, the shelf shows the page's own.
+// A card written in another language than the shelf's page is marked on it.
 export function ownLanguage(entries: BasesEntry[], lang: Language): Shelved[] {
-  const byBook = new Map<string, Shelved>()
-  for (const entry of entries) {
-    const foreign = languageOf(entry.slug) !== undefined && languageOf(entry.slug) !== lang
-    const key = withoutLanguage(entry.slug)
-    if (!byBook.has(key) || !foreign) byBook.set(key, { entry, foreign })
-  }
-  return [...byBook.values()]
+  return entries.map((entry) => ({ entry, foreign: languageOf(entry.slug) !== lang }))
 }
 
 // A section is named in each card's own language. A card shown on a shelf of the other

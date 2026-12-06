@@ -16,8 +16,10 @@ import {
 const BASE = "https://sanch.pet"
 const SITE = { base: BASE, title: "sanchpet", author: "sanchpet" }
 
-function page(slug: string, frontmatter: Record<string, unknown>, lang?: string): Page {
-  return { slug, lang: lang ?? slug.split("/")[0], frontmatter }
+// Named as the tests always named a page, `<lang>/<slug>`: the language is the page's property.
+function page(named: string, frontmatter: Record<string, unknown>, lang?: string): Page {
+  const [first, ...rest] = named.split("/")
+  return { slug: rest.join("/"), lang: lang ?? first, frontmatter }
 }
 const entry = (p: Page) => entryOf(p, BASE).entry
 const warnings = (p: Page) => entryOf(p, BASE).warnings
@@ -72,13 +74,12 @@ describe("entry selection", () => {
   test("a text with no date is left out with a warning", () => {
     const p = page("ru/evergreen/x", { type: "evergreen", revised: "2026-04-01" })
     assert.strictEqual(entry(p), undefined)
-    assert.deepStrictEqual(warnings(p), ["ru/evergreen/x left out: no published or created date"])
+    assert.deepStrictEqual(warnings(p), ["evergreen/x left out: no published or created date"])
   })
 
-  test("a publication outside the language folders is left out with a warning", () => {
+  test("a page whose language is not known is left out", () => {
     const p = { slug: "posts/stray", frontmatter: zaSekundu.frontmatter }
     assert.strictEqual(entry(p), undefined)
-    assert.deepStrictEqual(warnings(p), ["posts/stray left out: not in a language folder"])
   })
 
   test("a feed holds its own language only", () => {
@@ -93,14 +94,24 @@ describe("entry selection", () => {
 })
 
 describe("entry fields", () => {
-  test("id is the page address, without a trailing slash", () => {
+  test("link is the page address, without a trailing slash", () => {
+    assert.strictEqual(entry(zaSekundu)!.link, "https://sanch.pet/posts/za-sekundu")
+    assert.strictEqual(entry(post({}, "ru/posts/index"))!.link, "https://sanch.pet/posts/")
+  })
+
+  test("id is the address under the language folder the site began with, and never moves", () => {
     assert.strictEqual(entry(zaSekundu)!.id, "https://sanch.pet/ru/posts/za-sekundu")
-    assert.strictEqual(entry(post({}, "ru/posts/index"))!.id, "https://sanch.pet/ru/posts/")
+    const renamed = page("en/evergreen/thinking", {
+      ...myshlenie.frontmatter,
+      formerly: ["en/evergreen/myshlenie"],
+    })
+    assert.strictEqual(entry(renamed)!.id, "https://sanch.pet/en/evergreen/myshlenie")
+    assert.strictEqual(entry(renamed)!.link, "https://sanch.pet/evergreen/thinking")
   })
 
   test("title is the page title, else the slug", () => {
     assert.strictEqual(entry(zaSekundu)!.title, "За секунду")
-    assert.strictEqual(entry(post({}))!.title, "ru/a")
+    assert.strictEqual(entry(post({}))!.title, "a")
   })
 
   test("published falls back to created, updated to published", () => {
@@ -133,12 +144,12 @@ describe("entry fields", () => {
     assert.strictEqual(entry(bad)!.published, "2026-01-02T00:00:00Z")
     assert.strictEqual(entry(bad)!.updated, "2026-01-02T00:00:00Z")
     assert.deepStrictEqual(warnings(bad), [
-      'ru/a: published is not a date: "soon"',
-      "ru/a: revised is not a date: 20261201",
+      'a: published is not a date: "soon"',
+      "a: revised is not a date: 20261201",
     ])
     assert.deepStrictEqual(warnings(post({ created: "2026-13-45" })), [
-      'ru/a: created is not a date: "2026-13-45"',
-      "ru/a left out: no published or created date",
+      'a: created is not a date: "2026-13-45"',
+      "a left out: no published or created date",
     ])
   })
 
@@ -327,7 +338,7 @@ describe("rendering", () => {
   <title>sanchpet</title>
   <id>https://sanch.pet/ru/feed.xml</id>
   <link rel="self" type="application/atom+xml" href="https://sanch.pet/ru/feed.xml"/>
-  <link rel="alternate" type="text/html" href="https://sanch.pet/ru/"/>
+  <link rel="alternate" type="text/html" href="https://sanch.pet/"/>
   <updated>2026-11-15T00:00:00Z</updated>
   <author>
     <name>sanchpet</name>
@@ -336,23 +347,23 @@ describe("rendering", () => {
   <entry>
     <title>За секунду</title>
     <id>https://sanch.pet/ru/posts/za-sekundu</id>
-    <link rel="alternate" type="text/html" href="https://sanch.pet/ru/posts/za-sekundu"/>
+    <link rel="alternate" type="text/html" href="https://sanch.pet/posts/za-sekundu"/>
     <link rel="related" href="https://t.me/sanchpetlytdybr/335"/>
     <published>2026-11-15T00:00:00Z</published>
     <updated>2026-11-15T00:00:00Z</updated>
     <category term="lytdybr"/>
     <category scheme="https://sanch.pet/ns/kind" term="post"/>
-    <h:a class="row" href="https://sanch.pet/ru/posts/za-sekundu"><h:span>За секунду</h:span> <h:time datetime="2026-11-15">15 ноября 2026</h:time></h:a>
+    <h:a class="row" href="https://sanch.pet/posts/za-sekundu"><h:span>За секунду</h:span> <h:time datetime="2026-11-15">15 ноября 2026</h:time></h:a>
   </entry>
   <entry>
     <title>Мышление</title>
     <id>https://sanch.pet/ru/evergreen/myshlenie</id>
-    <link rel="alternate" type="text/html" href="https://sanch.pet/ru/evergreen/myshlenie"/>
+    <link rel="alternate" type="text/html" href="https://sanch.pet/evergreen/myshlenie"/>
     <published>2026-10-26T00:00:00Z</published>
     <updated>2026-11-02T00:00:00Z</updated>
     <summary type="text">Что есть</summary>
     <category scheme="https://sanch.pet/ns/kind" term="evergreen"/>
-    <h:a class="row" href="https://sanch.pet/ru/evergreen/myshlenie"><h:span>Мышление</h:span> <h:time datetime="2026-10-26">26 октября 2026</h:time></h:a>
+    <h:a class="row" href="https://sanch.pet/evergreen/myshlenie"><h:span>Мышление</h:span> <h:time datetime="2026-10-26">26 октября 2026</h:time></h:a>
   </entry>
 </feed>
 `,

@@ -5,26 +5,22 @@ import os from "os"
 import path from "path"
 import { render } from "preact-render-to-string"
 import type { FullSlug } from "../quartz/util/path"
-import { entryOf } from "./feed-atom"
 import { translationMark, translationMarkCss } from "./translation-mark"
 import { contentProblems } from "./sources-index"
-import { feedLine, markOf, translationOf, translationProblems } from "./translation"
+import { markOf, translationOf, translationProblems } from "./translation"
 
 const content = fs.mkdtempSync(path.join(os.tmpdir(), "translation-"))
 const put = (file: string, text: string) => {
   fs.mkdirSync(path.dirname(path.join(content, file)), { recursive: true })
   fs.writeFileSync(path.join(content, file), text)
 }
-put("en/site.md", "## language\n\nThe site is **bilingual**.\n")
-put(
-  "ru/site.md",
-  "## language\n\nСайт двуязычный.\n\n## translation edited\n\nПеревёл и *вычитал*\n",
-)
+put("site.md", "## translation edited ru\n\nПеревёл и *вычитал*\n")
 
-const published = new Set(["ru/library/misbehaving", "en/library/misbehaving", "en/solo"])
-const html = (slug: string, value: unknown, dir = content) =>
+// The fixtures keep the names the site had under its language folders.
+const published = new Set(["ru/evergreen/myshlenie", "en/evergreen/thinking", "en/solo"])
+const html = (slug: string, value: unknown, from?: unknown, dir = content) =>
   (() => {
-    const mark = translationMark(slug as FullSlug, value, dir, published)
+    const mark = translationMark(slug as FullSlug, value, from, dir, published)
     return mark ? render(mark) : ""
   })()
 
@@ -51,47 +47,35 @@ describe("the translation field", () => {
 })
 
 describe("the mark under the title", () => {
-  test("a machine translation says so and links to the original", () => {
-    const out = html("en/library/misbehaving", "machine")
+  test("a machine translation says so and links to the original it names", () => {
+    const out = html("en/evergreen/thinking", "machine", "[[myshlenie|Мышление]]")
     assert.match(out, /Machine-translated from Russian, not yet edited by me/)
     assert.match(
       out,
-      /<a class="internal" href="\.\.\/\.\.\/ru\/library\/misbehaving" hreflang="ru">see original<\/a>/,
+      /<a class="internal" href="\.\.\/\.\.\/ru\/evergreen\/myshlenie" hreflang="ru">see original<\/a>/,
     )
-    assert.match(html("ru/library/misbehaving", "machine"), />см\. оригинал<\/a>/)
-  })
-
-  test("the folded note is the switch's language note, as plain text", () => {
-    const out = html("en/library/misbehaving", "edited")
-    assert.match(
-      out,
-      /<details><summary>About the two languages<\/summary><p>The site is bilingual\.<\/p><\/details>/,
-    )
+    assert.match(html("ru/evergreen/myshlenie", "machine", "thinking"), />см\. оригинал<\/a>/)
   })
 
   test("a site.md section words the sentence", () => {
-    const out = html("ru/library/misbehaving", "edited")
+    const out = html("ru/evergreen/myshlenie", "edited")
     assert.match(out, /Перевёл и вычитал/)
     assert.doesNotMatch(out, /Переведено с английского/)
   })
 
-  test("without an original there is no link, without a language note no fold", () => {
-    const empty = fs.mkdtempSync(path.join(os.tmpdir(), "translation-empty-"))
-    const out = html("en/solo", "machine", empty)
-    assert.match(out, /Machine-translated/)
-    assert.doesNotMatch(out, /<a /)
-    assert.doesNotMatch(out, /<details/)
+  test("without an original, or with one that is not on the site, there is no link", () => {
+    assert.doesNotMatch(html("en/solo", "machine"), /<a /)
+    assert.doesNotMatch(html("en/solo", "machine", "[[gone]]"), /<a /)
+    assert.match(html("en/solo", "machine"), /Machine-translated/)
   })
 
   test("the home page never carries it: its text is the owner's own", () => {
-    const home = new Set([...published, "ru/index", "en/index"])
-    assert.strictEqual(translationMark("en/index" as FullSlug, "machine", content, home), null)
+    assert.strictEqual(html("index", "machine"), "")
   })
 
-  test("an unknown value, no value, or a page outside the language folders shows nothing", () => {
-    assert.strictEqual(html("en/library/misbehaving", "ai"), "")
-    assert.strictEqual(html("en/library/misbehaving", undefined), "")
-    assert.strictEqual(html("misbehaving", "machine"), "")
+  test("an unknown value or no value shows nothing", () => {
+    assert.strictEqual(html("en/evergreen/thinking", "ai"), "")
+    assert.strictEqual(html("en/evergreen/thinking", undefined), "")
   })
 })
 
@@ -145,88 +129,42 @@ describe("the slip", () => {
 })
 
 describe("the build log", () => {
-  const page = (slug: string, translation?: unknown) => ({
+  const page = (slug: string, translation?: unknown, original?: unknown) => ({
     slug,
-    frontmatter: translation === undefined ? {} : { translation },
+    frontmatter: {
+      ...(translation !== undefined && { translation }),
+      ...(original ? { original } : {}),
+    },
   })
 
-  test("a known value with its original is fine", () => {
+  test("a known value is fine, with the original it names or with none", () => {
     assert.deepStrictEqual(
-      translationProblems([page("ru/a"), page("en/a", "machine"), page("en/b")]),
+      translationProblems([page("a"), page("b", "machine", "[[a]]"), page("c", "edited")]),
       [],
     )
   })
 
   test("an unknown value is reported", () => {
-    assert.deepStrictEqual(translationProblems([page("ru/a"), page("en/a", "ai")]), [
-      'en/a: unknown translation "ai", no mark shown',
+    assert.deepStrictEqual(translationProblems([page("a", "ai")]), [
+      'a: unknown translation "ai", no mark shown',
     ])
   })
 
-  test("a translation with no original is reported", () => {
-    assert.deepStrictEqual(translationProblems([page("en/a", "edited")]), [
-      "en/a: translation set but no ru original at the same path",
+  test("an original that is not on the site is reported", () => {
+    assert.deepStrictEqual(translationProblems([page("b", "edited", "[[gone]]")]), [
+      'b: original "[[gone]]" is not on the site, no link shown',
     ])
-  })
-
-  test("a source card with translated words needs no original", () => {
-    const card = {
-      slug: "en/library/deep-work",
-      frontmatter: { type: "book", translation: "machine" },
-    }
-    assert.deepStrictEqual(translationProblems([card]), [])
   })
 
   test("a translation on the home page is reported, not shown", () => {
-    assert.deepStrictEqual(translationProblems([page("ru/index"), page("en/index", "machine")]), [
-      "en/index: the home page is the owner's own text, no mark shown",
-    ])
-  })
-
-  test("a translation outside the language folders is reported", () => {
-    assert.deepStrictEqual(translationProblems([page("a", "machine")]), [
-      "a: translation set outside a language folder",
+    assert.deepStrictEqual(translationProblems([page("index", "machine")]), [
+      "index: the home page is the owner's own text, no mark shown",
     ])
   })
 
   test("the content problems of the build carry them", () => {
     assert.ok(
-      contentProblems([page("en/a", "ai")]).includes(
-        'en/a: unknown translation "ai", no mark shown',
-      ),
+      contentProblems([page("a", "ai")]).includes('a: unknown translation "ai", no mark shown'),
     )
-  })
-})
-
-describe("the feed", () => {
-  test("the line names the original by its address", () => {
-    assert.strictEqual(
-      feedLine("en", "machine", "https://sanch.pet/ru/a"),
-      "Machine-translated from Russian, not yet edited by me. Original: https://sanch.pet/ru/a",
-    )
-    assert.strictEqual(
-      feedLine("ru", "edited"),
-      "Переведено с английского с помощью ИИ, вычитано мной.",
-    )
-    assert.strictEqual(feedLine("en", "edited", undefined, "Mine!"), "Mine!")
-  })
-
-  test("an entry says it after its description, or alone", () => {
-    const fm = { type: "post", created: "2026-11-01", title: "T" }
-    const with_ = entryOf(
-      { slug: "en/a", lang: "en", frontmatter: { ...fm, description: "D." }, translated: "Line." },
-      "https://sanch.pet",
-    ).entry
-    assert.strictEqual(with_?.summary, "D.\n\nLine.")
-    const alone = entryOf(
-      { slug: "en/a", lang: "en", frontmatter: fm, translated: "Line." },
-      "https://sanch.pet",
-    ).entry
-    assert.strictEqual(alone?.summary, "Line.")
-    const neither = entryOf(
-      { slug: "en/a", lang: "en", frontmatter: fm },
-      "https://sanch.pet",
-    ).entry
-    assert.strictEqual(neither?.summary, undefined)
   })
 })

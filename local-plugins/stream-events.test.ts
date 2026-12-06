@@ -135,39 +135,35 @@ describe("events of a page", () => {
   })
 })
 
-describe("the stream of a language", () => {
-  const twin = page("en/posts/a", { type: "post", title: "Post", created: "2026-11-01" })
-  const translated = page("en/library/b", { type: "book", title: "B", created: "2026-11-18" })
-  const pages = [post, twin, book("a"), book("b"), translated]
+describe("the stream", () => {
+  const english = page("en/posts/a", { type: "post", title: "Post", created: "2026-11-01" })
+  const pages = [post, english, book("a"), book("b")]
 
-  test("texts stay in their language, an untranslated card shows in both", () => {
-    assert.deepStrictEqual(said(streamOf(pages, [], "en")), [
-      "2026-11-18 added B",
-      "2026-11-17 added a",
-      "2026-11-01 published Post",
-    ])
-    assert.deepStrictEqual(said(streamOf(pages, [], "ru")), [
+  test("holds everything, whatever language it is written in", () => {
+    assert.deepStrictEqual(said(streamOf(pages, [])), [
       "2026-11-17 added a",
       "2026-11-17 added b",
+      "2026-11-01 published Post",
       "2026-11-01 published Пост",
     ])
   })
 
   test("`show` narrows the stream to the named species", () => {
-    assert.deepStrictEqual(said(streamOf(pages, [], "ru", ["post"])), ["2026-11-01 published Пост"])
+    assert.deepStrictEqual(said(streamOf(pages, [], ["post"])), [
+      "2026-11-01 published Post",
+      "2026-11-01 published Пост",
+    ])
   })
 
-  test("a race that was run is in both languages", () => {
+  test("a race that was run is in it", () => {
     const race = { name: "Troodos Terra", start_date: "2027-05-23", href: "https://example.org" }
-    for (const lang of ["ru", "en"] as const) {
-      assert.strictEqual(said(streamOf(pages, [race], lang))[0], "2027-05-23 ran Troodos Terra")
-    }
+    assert.strictEqual(said(streamOf(pages, [race]))[0], "2027-05-23 ran Troodos Terra")
   })
 
   test("within a day the later step of a card stands above the earlier one", () => {
     const card = book("b", { started: "2026-11-17", finished: "2026-11-17" })
     assert.deepStrictEqual(
-      streamOf([card], [], "ru").map((e) => e.verb),
+      streamOf([card], []).map((e) => e.verb),
       ["finished", "started", "added"],
     )
   })
@@ -177,7 +173,7 @@ describe("the stream of a language", () => {
       page("ru/notes/1", { type: "note", title: "утро", published: "2026-11-21T09:00+04:00" }),
       page("ru/notes/2", { type: "note", title: "вечер", published: "2026-11-21T19:00+04:00" }),
     ]
-    assert.deepStrictEqual(said(streamOf(notes, [], "ru")), [
+    assert.deepStrictEqual(said(streamOf(notes, [])), [
       "2026-11-21 noted вечер",
       "2026-11-21 noted утро",
     ])
@@ -188,7 +184,7 @@ describe("rows", () => {
   test("cards added on one day are one row, texts are not gathered", () => {
     const other = page("ru/posts/b", { type: "post", title: "Б", created: "2026-11-17" })
     const more = page("ru/posts/c", { type: "post", title: "В", created: "2026-11-17" })
-    const list = rows(streamOf([book("a"), book("b"), book("c"), other, more], [], "ru"))
+    const list = rows(streamOf([book("a"), book("b"), book("c"), other, more], []))
     assert.deepStrictEqual(
       list.map((row) => [row.verb, row.events.length]),
       [
@@ -202,9 +198,7 @@ describe("rows", () => {
   test("radar entries of different rings stay apart", () => {
     const tool = (slug: string, ring: string) =>
       page(`ru/engineering/radar/${slug}`, { type: "tool", ring, created: "2026-11-14" })
-    const list = rows(
-      streamOf([tool("a", "adopt"), tool("b", "assess"), tool("c", "adopt")], [], "ru"),
-    )
+    const list = rows(streamOf([tool("a", "adopt"), tool("b", "assess"), tool("c", "adopt")], []))
     assert.deepStrictEqual(
       list.map((row) => [row.events[0].ring, row.events.length]),
       [
@@ -216,7 +210,7 @@ describe("rows", () => {
 
   test("rows are split by year, newest first", () => {
     const old = page("ru/posts/o", { type: "post", created: "2025-03-01" })
-    const years = byYear(rows(streamOf([post, old], [], "ru")))
+    const years = byYear(rows(streamOf([post, old], [])))
     assert.deepStrictEqual(
       years.map(([year, list]) => [year, list.length]),
       [

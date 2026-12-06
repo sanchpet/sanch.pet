@@ -1,6 +1,6 @@
 # sanch.pet
 
-The engine behind [sanch.pet](https://sanch.pet), a bilingual site: posts, evergreen notes, a library, a tech radar and a race calendar. The texts live in [sanchpet/texts](https://github.com/sanchpet/texts); this repo turns them into the site.
+The engine behind [sanch.pet](https://sanch.pet), an English site with some texts in Russian: posts, evergreen notes, a library, a tech radar and a race calendar. The texts live in [sanchpet/texts](https://github.com/sanchpet/texts); this repo turns them into the site.
 
 ## Layout
 
@@ -22,7 +22,7 @@ git clone https://github.com/sanchpet/texts ../texts
 npx quartz build -d ../texts --serve
 ```
 
-The texts keep books and courses once, under `sources/`; `npx tsx scripts/sources/cli.ts ../texts` files them into the English catalogue of the clone, and without it the shelves are empty.
+The texts keep books and courses once, under `sources/`; `npx tsx scripts/sources/cli.ts ../texts` files them into their sections in the clone, and without it the shelves are empty.
 
 The pictures come out in colour that way. To see them as the site prints them, build from a clean clone of the texts after `npx tsx scripts/prints/cli.ts ../texts`; it rewrites that clone (pictures and links), and `git -C ../texts checkout . && git -C ../texts clean -fd` restores it.
 
@@ -48,6 +48,6 @@ Take what the garden needs with `git diff <from> <to> -- <paths> | git apply -3`
 
 ## Credits
 
-Everything a reader meets on the site that comes from someone else is credited in the colophon, with a link to the original ([ru](https://sanch.pet/ru/colophon), [en](https://sanch.pet/en/colophon)).
+Everything a reader meets on the site that comes from someone else is credited in the colophon, with a link to the original ([colophon](https://sanch.pet/colophon)).
 
 Quartz is by Jacky Zhao and contributors, MIT licensed (`LICENSE.txt`).

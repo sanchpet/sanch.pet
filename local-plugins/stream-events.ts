@@ -3,8 +3,7 @@
 // the file system: the same pages give the same stream.
 
 import { dayOf, formatDay, timestamp } from "./feed-atom"
-import { KINDS, type Species } from "./kinds"
-import { languageOf, twinsOf, type Language } from "./languages"
+import type { Species } from "./kinds"
 
 export type Page = {
   slug: string
@@ -45,8 +44,6 @@ export type Race = {
   href: string
   place?: string
 }
-
-const CATALOGUE: readonly string[] = [...KINDS.source, ...KINDS.assessed]
 
 function text(value: unknown): string | undefined {
   if (typeof value !== "string" && typeof value !== "number") return undefined
@@ -129,16 +126,6 @@ export function raceEvents(races: Race[]): StreamEvent[] {
   })
 }
 
-// A text speaks in its own language. A catalogue card exists once, in one language, and the
-// other language's catalogues show it too: so does its stream, until the card is translated.
-export function inStream(event: StreamEvent, lang: Language, slugs: ReadonlySet<string>): boolean {
-  if (!event.slug) return true
-  const own = languageOf(event.slug)
-  if (own === lang) return true
-  if (!own || !CATALOGUE.includes(event.species)) return false
-  return !twinsOf(event.slug).some((twin) => languageOf(twin) === lang && slugs.has(twin))
-}
-
 function compare(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0
 }
@@ -168,19 +155,9 @@ export function sorted(events: StreamEvent[]): StreamEvent[] {
   )
 }
 
-export function streamOf(
-  pages: Page[],
-  races: Race[],
-  lang: Language,
-  show?: readonly string[],
-): StreamEvent[] {
-  const slugs = new Set(pages.map((page) => page.slug))
+export function streamOf(pages: Page[], races: Race[], show?: readonly string[]): StreamEvent[] {
   const events = [...pages.flatMap(eventsOf), ...raceEvents(races)]
-  return sorted(
-    events.filter(
-      (event) => inStream(event, lang, slugs) && (!show?.length || show.includes(event.species)),
-    ),
-  )
+  return sorted(events.filter((event) => !show?.length || show.includes(event.species)))
 }
 
 export type Row = {

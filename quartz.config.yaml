@@ -5,7 +5,7 @@ configuration:
   enableSPA: true
   enablePopovers: true
   analytics: null
-  locale: ru-RU
+  locale: en-US
   baseUrl: sanch.pet
   ignorePatterns:
     - README.md
@@ -16,9 +16,10 @@ configuration:
     - "*.base"
     # Drawing sources; the page embeds the SVG rendered from them.
     - "**/*.excalidraw.md"
-    # What the site itself says (feed note, language note); local-plugins/site-texts.ts reads them.
-    - ru/site.md
-    - en/site.md
+    # What the site itself says (feed note, language note); local-plugins/site-texts.ts reads it.
+    - site.md
+    # The cards of books and courses; scripts/sources files them into their sections.
+    - sources/**
     # Quartz's own icon and social card; local-plugins/brand.tsx emits ours.
     - icon.png
     - og-image.png

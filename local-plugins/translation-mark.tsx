@@ -9,6 +9,7 @@ import { isHome, markOf, originalOf, translationOf } from "./translation"
 export function translationMark(
   slug: FullSlug,
   value: unknown,
+  from: unknown,
   contentDir: string,
   published: Set<string>,
 ) {
@@ -17,8 +18,7 @@ export function translationMark(
   if (!kind || !lang || isHome(slug)) return null
   const own = siteText(contentDir, lang, `translation ${kind}`)
   const mark = markOf(lang, kind, own && plainText(own))
-  const original = originalOf(slug, published)
-  const note = siteText(contentDir, lang, "language")
+  const original = originalOf(from, published)
   return (
     <aside class="translation-mark" lang={lang}>
       <p>
@@ -36,12 +36,6 @@ export function translationMark(
           </span>
         )}
       </p>
-      {note && (
-        <details>
-          <summary>{mark.about}</summary>
-          <p>{plainText(note)}</p>
-        </details>
-      )}
     </aside>
   )
 }
@@ -99,36 +93,6 @@ export const translationMarkCss = `
 }
 .translation-mark .to-original {
   white-space: nowrap;
-}
-.translation-mark summary {
-  width: fit-content;
-  margin-top: 0.3rem;
-  font-family: "Caveat", cursive;
-  font-weight: 700;
-  font-size: 1rem;
-  color: #6b6459;
-  cursor: pointer;
-}
-.translation-mark summary:hover,
-.translation-mark details[open] summary {
-  color: #1e3959;
-}
-.translation-mark summary:focus-visible {
-  outline: 2px solid #1e3959;
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-.translation-mark details > p {
-  margin: 0.35rem 0 0.2rem;
-  font-family: var(--bodyFont);
-  font-size: 0.85rem;
-  line-height: 1.45;
-}
-/* Opened, the slip is lifted off the page: it straightens and floats over what lies below. */
-.translation-mark:has(details[open]) {
-  z-index: 60;
-  transform: rotate(0deg);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
 }
 /* Where the left margin exists the slip is stuck there, level with the top of the page and
    right against the text, so it scrolls away with the article; the contents start below it.

@@ -22,7 +22,10 @@ export type Page = {
 
 export type Entry = {
   lang: string
+  // What names the entry for good: readers and the announcer remember it, so it never moves.
   id: string
+  // Where the text is read now.
+  link: string
   title: string
   published: string
   updated: string
@@ -60,6 +63,18 @@ const EPOCH = "1970-01-01T00:00:00Z"
 
 export function pageUrl(base: string, slug: string): string {
   return `${base}/${encodeURI(slug.replace(/(^|\/)index$/, "$1"))}`
+}
+
+// The feed of a language: English is the site's own, at the root.
+export function feedSlug(lang: string): string {
+  return lang === "en" ? "feed" : `${lang}/feed`
+}
+
+// An entry is named by the address its text had under the language folders the site began
+// with: `formerly` when the text was renamed since, else its slug under its language.
+export function entryId(base: string, page: Page): string {
+  const former = [page.frontmatter.formerly ?? []].flat().find((old) => typeof old === "string")
+  return pageUrl(base, (former as string | undefined) ?? `${page.lang}/${page.slug}`)
 }
 
 // RFC 3339 in UTC. A value without an offset is read as UTC, not as the build machine's zone.
@@ -320,16 +335,16 @@ export function entryOf(page: Page, base: string): { entry?: Entry; warnings: st
   }
   const [ownPublished, created, revised] = ["published", "created", "revised"].map(date)
   const published = ownPublished ?? created
-  if (!page.lang) warnings.push(`${page.slug} left out: not in a language folder`)
   if (!published) warnings.push(`${page.slug} left out: no published or created date`)
   if (!page.lang || !published) return { warnings }
   // A note has no title and needs no announcement written for it: it is one.
   const note = fm.type === "note" ? text(page.text) : undefined
-  const id = pageUrl(base, page.slug)
-  const image = fm.type === "note" && page.image ? new URL(page.image, id).href : undefined
+  const link = pageUrl(base, page.slug)
+  const image = fm.type === "note" && page.image ? new URL(page.image, link).href : undefined
   const entry: Entry = {
     lang: page.lang,
-    id,
+    id: entryId(base, page),
+    link,
     title: (note && excerpt(note)) ?? text(fm.title) ?? page.slug,
     published,
     // A revision dated before the release is a typo, not a way to predate it.
@@ -365,7 +380,7 @@ export function buildFeed(
 ): Feed {
   return {
     id: `${site.base}/${lang}/feed.xml`,
-    home: `${site.base}/${lang}/`,
+    home: `${site.base}/`,
     lang,
     title: site.title,
     author: site.author,
@@ -392,9 +407,9 @@ export function escapeXml(value: string): string {
 function row(entry: Entry): string {
   const x = escapeXml
   const note = entry.kind === "note"
-  const label = note ? decodeURI(new URL(entry.id).pathname.split("/").pop()!) : entry.title
+  const label = note ? decodeURI(new URL(entry.link).pathname.split("/").pop()!) : entry.title
   const date = formatDay(entry.day, entry.lang as Language, "long")
-  return `<h:a class="${note ? "row note" : "row"}" href="${x(entry.id)}"><h:span>${x(label)}</h:span> <h:time datetime="${entry.day}">${x(date)}</h:time></h:a>`
+  return `<h:a class="${note ? "row note" : "row"}" href="${x(entry.link)}"><h:span>${x(label)}</h:span> <h:time datetime="${entry.day}">${x(date)}</h:time></h:a>`
 }
 
 function renderEntry(entry: Entry): string {
@@ -402,7 +417,7 @@ function renderEntry(entry: Entry): string {
   const lines = [
     `<title>${x(entry.title)}</title>`,
     `<id>${x(entry.id)}</id>`,
-    `<link rel="alternate" type="text/html" href="${x(entry.id)}"/>`,
+    `<link rel="alternate" type="text/html" href="${x(entry.link)}"/>`,
     ...entry.related.map((href) => `<link rel="related" href="${x(href)}"/>`),
     ...(entry.image
       ? [`<link rel="enclosure" type="${imageType(entry.image)}" href="${x(entry.image)}"/>`]

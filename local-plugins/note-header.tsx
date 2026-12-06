@@ -124,6 +124,7 @@ export const NoteHeader = (() => {
     const translated = translationMark(
       slug,
       fm.translation,
+      fm.original,
       ctx.argv.directory,
       publishedSlugs(ctx),
     )

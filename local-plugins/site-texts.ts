@@ -3,23 +3,25 @@ import path from "path"
 import type { Nodes, Root } from "mdast"
 import remarkParse from "remark-parse"
 import { unified } from "unified"
-import type { Language } from "./languages"
+import { SITE_LANGUAGE, type Language } from "./languages"
 
-// What the site itself says around the texts lives in one Markdown file per language,
-// `<lang>/site.md`, one `## key` section per text, so the owner edits it like any text and a new
-// text is a new heading. quartz.config.yaml keeps the file out of the pages; the engine reads it
+// What the site itself says around the texts lives in one Markdown file, `site.md` at the root
+// of the texts, one `## key` section per text, so the owner edits it like any text and a new
+// text is a new heading. The site speaks English; what it says to a Russian reader (the note of
+// the Russian feed) is the section `## key ru`. quartz.config.yaml keeps the file out of the pages; the engine reads it
 // here. A missing file or section, or an empty one, is `undefined`, and the caller decides.
-export type SiteText = "feed" | "language" | "translation machine" | "translation edited"
+export type SiteText =
+  "feed" | "language" | "russian" | "translation machine" | "translation edited"
 
 export function siteText(contentDir: string, lang: Language, name: SiteText): string | undefined {
   let raw: string
   try {
-    raw = fs.readFileSync(path.join(contentDir, lang, "site.md"), "utf8")
+    raw = fs.readFileSync(path.join(contentDir, "site.md"), "utf8")
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined
     throw error
   }
-  return siteSections(raw).get(name)
+  return siteSections(raw).get(lang === SITE_LANGUAGE ? name : `${name} ${lang}`)
 }
 
 // Splits the file at `## ` headings outside fenced code; text before the first one is ignored.

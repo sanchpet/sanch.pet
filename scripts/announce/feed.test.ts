@@ -17,6 +17,7 @@ describe("parseFeed", () => {
     )
     assert.deepStrictEqual(entries[3], {
       id: "https://sanch.pet/ru/posts/za-sekundu",
+      link: "https://sanch.pet/ru/posts/za-sekundu",
       title: "За секунду",
       summary: "Что может успеть произойти за секунду?",
       content: undefined,
@@ -28,6 +29,13 @@ describe("parseFeed", () => {
       kind: undefined,
       image: "https://sanch.pet/ru/posts/za-sekundu.png",
     })
+  })
+
+  test("the address of a text is its link, which need not be its id", () => {
+    const moved = `<feed><entry><id>https://sanch.pet/ru/posts/a</id><link rel="alternate" type="text/html" href="https://sanch.pet/posts/a"/></entry><entry><id>https://sanch.pet/ru/posts/b</id></entry></feed>`
+    const [a, b] = parseFeed(moved).entries
+    assert.strictEqual(a.link, "https://sanch.pet/posts/a")
+    assert.strictEqual(b.link, undefined)
   })
 
   test("decodes character references", () => {

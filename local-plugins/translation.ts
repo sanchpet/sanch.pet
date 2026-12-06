@@ -1,9 +1,8 @@
-import { isSource } from "./kinds"
-import { LANGUAGES, languageOf, twinsOf, type Language } from "./languages"
+import type { Language } from "./languages"
 
 // `translation` sits on the translated page only: `machine` is the AI's translation the owner has
-// not edited, `edited` one he has. Without it the page is his own text. The original is the page
-// at the same path in the other language, so the field names no language.
+// not edited, `edited` one he has. Without it the page is his own text. A translation of a text
+// that is on the site names it in `original`, as a link or a note name.
 export const TRANSLATIONS = ["machine", "edited"] as const
 export type Translation = (typeof TRANSLATIONS)[number]
 
@@ -12,20 +11,18 @@ export function translationOf(value: unknown): Translation | undefined {
 }
 
 // Keyed by the language of the translated page; with two languages the original is the other one.
-const MARK: Record<Language, Record<Translation | "original" | "see" | "about", string>> = {
+const MARK: Record<Language, Record<Translation | "original" | "see", string>> = {
   ru: {
     machine: "Машинный перевод с английского, я его ещё не вычитывал",
     edited: "Переведено с английского с помощью ИИ, вычитано мной",
     original: "оригинал",
     see: "см. оригинал",
-    about: "О двух языках сайта",
   },
   en: {
     machine: "Machine-translated from Russian, not yet edited by me",
     edited: "Translated from Russian with AI, edited by me",
     original: "original",
     see: "see original",
-    about: "About the two languages",
   },
 }
 
@@ -37,19 +34,25 @@ export function markOf(lang: Language, kind: Translation, own?: string) {
     text: own?.trim() || words[kind],
     original: words.original,
     see: words.see,
-    about: words.about,
   }
 }
 
-// The home page is the owner's own text in each language: it never carries the mark.
+// The home page is the owner's own text: it never carries the mark.
 export function isHome(slug: string): boolean {
-  const lang = languageOf(slug)
-  return lang !== undefined && slug === `${lang}/index`
+  return slug === "index"
 }
 
-// The one published page the translation was made from, if it exists.
-export function originalOf(slug: string, published: Set<string>): string | undefined {
-  return twinsOf(slug).find((twin) => published.has(twin))
+// The published page the translation says it was made from, if it is on the site.
+export function originalOf(original: unknown, published: Set<string>): string | undefined {
+  if (typeof original !== "string") return undefined
+  const name = original
+    .replace(/^\s*\[\[|\]\]\s*$/g, "")
+    .split(/[|#]/)[0]
+    .trim()
+  if (!name) return undefined
+  if (published.has(name)) return name
+  const matches = [...published].filter((slug) => slug.endsWith(`/${name}`))
+  return matches.sort((a, b) => a.length - b.length)[0]
 }
 
 // The feed's text has no links: the line names the original by its address.
@@ -66,22 +69,19 @@ export function feedLine(
 
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
 
-// For the build log: a value the engine does not know, or a translation with nothing to translate from.
+// For the build log: a value the engine does not know, or an original that is not on the site.
 export function translationProblems(
   pages: { slug: string; frontmatter: Record<string, unknown> }[],
 ): string[] {
   const slugs = new Set(pages.map((page) => page.slug))
-  return pages.flatMap(({ slug, frontmatter: { translation, type } }) => {
+  return pages.flatMap(({ slug, frontmatter: { translation, original } }) => {
     if (translation === undefined || translation === null) return []
     if (!translationOf(translation)) {
       return [`${slug}: unknown translation ${JSON.stringify(translation)}, no mark shown`]
     }
-    if (!languageOf(slug)) return [`${slug}: translation set outside a language folder`]
     if (isHome(slug)) return [`${slug}: the home page is the owner's own text, no mark shown`]
-    // A source has one card: its words are translated, and there is no page they came from.
-    if (!isSource(type) && !originalOf(slug, slugs)) {
-      const others = LANGUAGES.filter((lang) => lang !== languageOf(slug)).join("/")
-      return [`${slug}: translation set but no ${others} original at the same path`]
+    if (original !== undefined && original !== null && !originalOf(original, slugs)) {
+      return [`${slug}: original ${JSON.stringify(original)} is not on the site, no link shown`]
     }
     return []
   })
