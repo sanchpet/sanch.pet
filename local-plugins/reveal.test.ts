@@ -49,6 +49,29 @@ describe("hideAsides", () => {
     assert.ok(held.every((trigger) => (trigger.properties.className as string[])[0] === TRIGGER))
   })
 
+  test("where the line is broken after a word, the rest of that line comes out with it", () => {
+    const tree = root(
+      el("p", {}, mark("I am")),
+      aside(
+        text("Not as "),
+        mark("important"),
+        text("\nas I can "),
+        mark("offer"),
+        text(" you\nfor coming."),
+      ),
+    )
+    hideAsides(tree)
+    const parts = (tree.children[1] as Element).children as Element[]
+    assert.deepStrictEqual(parts.map(said), [
+      "Not as important",
+      " as I can offer you",
+      " for coming.",
+    ])
+    const words = parts.flatMap((part) => part.children).filter((node) => node.type === "element")
+    assert.deepStrictEqual(words.map(said), ["important", "offer"])
+    assert.ok(words.every((word) => (word as Element).properties.className + "" === TRIGGER))
+  })
+
   test("a marked word that ends the line holds nothing back and stays a highlight", () => {
     const last = mark("end")
     const tree = root(el("p", {}, mark("word")), aside(text("The "), last))

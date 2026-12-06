@@ -23,14 +23,53 @@ function paragraphOf(aside: Element): Element | undefined {
   return found
 }
 
-// The line is cut after each highlighted word: a click on the word shows the piece that follows.
-function partsOf(line: ElementContent[]): ElementContent[][] {
-  const parts: ElementContent[][] = [[]]
-  for (const node of line) {
-    parts[parts.length - 1].push(node)
-    if (isHighlight(node)) parts.push([])
+interface Part {
+  children: ElementContent[]
+  word?: Element
+}
+const BREAK = Symbol("line break")
+const space = (): ElementContent => ({ type: "text", value: " " })
+const isBlank = (node: ElementContent): boolean => node.type === "text" && !node.value.trim()
+
+function tokensOf(line: ElementContent[]): (ElementContent | typeof BREAK)[] {
+  return line.flatMap((node): (ElementContent | typeof BREAK)[] => {
+    if (node.type === "element" && node.tagName === "br") return [BREAK]
+    if (node.type !== "text" || !node.value.includes("\n")) return [node]
+    const tokens: (ElementContent | typeof BREAK)[] = []
+    node.value.split("\n").forEach((value, i) => {
+      if (i) tokens.push(BREAK)
+      if (value) tokens.push({ type: "text", value })
+    })
+    return tokens
+  })
+}
+
+// A click on a highlighted word shows the piece that follows it. A piece ends at its word, or at
+// the end of the word's line where the author broke the line there: the words after the click
+// then come out with it.
+function partsOf(line: ElementContent[]): Part[] {
+  const parts: Part[] = [{ children: [] }]
+  // What follows the last word: it belongs to that piece only if its line ends first.
+  let tail: ElementContent[] = []
+  for (const token of tokensOf(line)) {
+    const part = parts[parts.length - 1]
+    if (token === BREAK) {
+      if (!part.word) part.children.push(space())
+      else {
+        part.children.push(...tail)
+        tail = []
+        parts.push({ children: [space()] })
+      }
+    } else if (!part.word) {
+      part.children.push(token)
+      if (isHighlight(token)) part.word = token
+    } else if (isHighlight(token)) {
+      parts.push({ children: [...tail, token], word: token })
+      tail = []
+    } else tail.push(token)
   }
-  if (!parts[parts.length - 1].length) parts.pop()
+  if (tail.length) parts.push({ children: tail })
+  if (parts[parts.length - 1].children.every(isBlank)) parts.pop()
   return parts
 }
 
@@ -50,14 +89,14 @@ export function hideAsides(tree: Root): void {
     if (!word || !line) return "skip"
     const id = `${REVEAL}-${++count}`
     const parts = partsOf(line.children)
-    for (const part of parts.slice(0, -1)) (part.at(-1) as Element).properties.className = [TRIGGER]
+    for (const { word } of parts.slice(0, -1)) word!.properties.className = [TRIGGER]
     word.properties = { className: [TRIGGER], dataReveal: id }
     word = undefined
     parent.children[index] = {
       type: "element",
       tagName: "p",
       properties: { id, className: [REVEAL], hidden: true, ariaLive: "polite" },
-      children: parts.map((children) => ({
+      children: parts.map(({ children }) => ({
         type: "element",
         tagName: "span",
         properties: { className: [PART], hidden: true },

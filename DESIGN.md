@@ -217,7 +217,7 @@ The site is English. Texts written in Russian keep their pages, but stay out of 
 
 ### Held line
 
-A page can keep a line to itself until a reader asks for it. In the texts it is a callout, `> [!reveal]`, and the highlighted word (`==word==`) nearest before it is what a reader clicks. The word looks like running text with a dotted pencil line under it; a click puts the line into the page in the hand of the margin notes (Neucha), and the word goes back to plain text. Highlighted words inside the callout hold back what follows them, so a line can come out in pieces. Without scripts the words are plain text and the line stays out of the page. The home page's closing links, written by hand, carry no mark of an external link.
+A page can keep a line to itself until a reader asks for it. In the texts it is a callout, `> [!reveal]`, and the highlighted word (`==word==`) nearest before it is what a reader clicks. The word looks like running text with a dotted pencil line under it; a click makes the page answer in a speech balloon under the paragraph: a pencil outline with uneven corners, the hand of the margin notes (Neucha), and a tail that points up at the clicked word. The word then goes back to plain text. Highlighted words inside the callout hold back what follows them, so a line can come out in pieces. A piece ends at its word, or at the end of the word's line where the callout breaks the line there, so words after the clicked one can arrive with it. Without scripts the words are plain text and the line stays out of the page. The home page's closing links, written by hand, carry no mark of an external link.
 
 ### Link
 
