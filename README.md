@@ -22,7 +22,7 @@ git clone https://github.com/sanchpet/texts ../texts
 npx quartz build -d ../texts --serve
 ```
 
-The texts keep books and courses once, under `sources/`; `npx tsx scripts/sources/cli.ts ../texts` files them into their sections in the clone, and without it the shelves are empty.
+The texts keep books and courses once, under `sources/`; `npx tsx scripts/sources/cli.ts ../texts` files them into their sections in the clone, and without it the shelves and their pages are missing.
 
 The pictures come out in colour that way. To see them as the site prints them, build from a clean clone of the texts after `npx tsx scripts/prints/cli.ts ../texts`; it rewrites that clone (pictures and links), and `git -C ../texts checkout . && git -C ../texts clean -fd` restores it.
 

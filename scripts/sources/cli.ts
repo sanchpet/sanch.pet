@@ -18,4 +18,4 @@ const changed = (file: string) => {
   }
 }
 const moves = fileSources(root, changed)
-console.log(`Sources: ${moves.size} cards filed into the catalogue.`)
+console.log(`Sources: ${moves.size} files filed into their sections.`)

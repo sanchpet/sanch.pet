@@ -1,11 +1,10 @@
 import fs from "node:fs"
 import path from "node:path"
-import { ORIGINAL_CHANGED } from "../../local-plugins/twins"
+import { ORIGINAL_CHANGED, SOURCES_FOLDER } from "../../local-plugins/twins"
 
 // The texts keep a source (a book, a course) under sources/<section>/, apart from what is
 // written: it is a record, not a text. The site shows each kind in a section of its own, so
 // the build files each card under <section>/, where the pages and shelves expect it.
-const SOURCES_FOLDER = "sources/"
 
 export function plan(files: string[]): { moves: Map<string, string>; taken: string[] } {
   const all = new Set(files)
