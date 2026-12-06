@@ -33,13 +33,14 @@ button.reveal-trigger:hover,
 button.reveal-trigger:focus-visible {
   text-decoration-color: var(--secondary);
 }
-/* The page answers in a speech balloon drawn in pencil, in the hand of the margin notes. Its
-   tail points at the word that was clicked: the script says where that is. */
+/* The page answers in a speech balloon drawn in pencil, in the hand of the margin notes. It hangs
+   from the clicked word over the text below; the script says where the word is. */
 article p.reveal {
-  position: relative;
-  width: fit-content;
-  max-width: 100%;
-  margin: 0.45rem 0 1.5rem !important;
+  position: absolute;
+  z-index: 5;
+  box-sizing: border-box;
+  width: max-content;
+  margin: 0 !important;
   padding: 0.55rem 1.3rem 0.65rem;
   border: 1.5px solid var(--gray);
   /* Uneven, as a balloon drawn by hand; !important holds it against the focus ring's corners. */
@@ -49,6 +50,11 @@ article p.reveal {
   font-size: 1.35rem;
   line-height: 1.45;
   letter-spacing: 0.01em;
+  transform-origin: var(--reveal-tail, 1.4rem) 0;
+  animation: reveal-pop 0.18s ease-out;
+}
+button.reveal-trigger[aria-expanded="true"] {
+  text-decoration-color: var(--secondary);
 }
 article p.reveal::before {
   content: "";
@@ -62,10 +68,6 @@ article p.reveal::before {
   background: var(--light);
   transform: translateX(-50%) rotate(45deg) skew(24deg, 24deg);
 }
-/* Focus lands on the finished line so a keyboard keeps its place; the line is not a control. */
-article p.reveal:focus-visible {
-  outline: none !important;
-}
 .reveal[hidden],
 .reveal-part[hidden] {
   display: none !important;
@@ -73,13 +75,20 @@ article p.reveal:focus-visible {
 .reveal-part {
   animation: reveal-in 0.6s ease-out;
 }
+@keyframes reveal-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
 @keyframes reveal-in {
   from {
     opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .reveal-part {
+  .reveal-part,
+  article p.reveal {
     animation: none;
   }
 }
