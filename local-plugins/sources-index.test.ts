@@ -342,6 +342,18 @@ describe("the texts of a source card", () => {
     )
   })
 
+  test("a text and its translation are listed once, in the site's language", () => {
+    const translation = from("en/posts/a-in-english", { original: "[[a]]" })
+    const slugsOf = (pages: Page[]) => texts(pages, "en").map((text) => text.slug)
+    assert.deepStrictEqual(slugsOf([from("ru/posts/a"), translation]), ["en/posts/a-in-english"])
+    // A translation that does not name the card itself leaves the original in the list.
+    const silent = post(undefined, "en/posts/a-in-english", { original: "[[a]]" })
+    assert.deepStrictEqual(slugsOf([from("ru/posts/a"), silent]), ["ru/posts/a"])
+    // Translated from the site's language, it is the original that stays.
+    const russian = from("ru/posts/b-po-russki", { original: "[[b]]" })
+    assert.deepStrictEqual(slugsOf([from("en/posts/b"), russian]), ["en/posts/b"])
+  })
+
   test("newest first, the undated last, ties by address", () => {
     const pages = [
       from("ru/posts/undated", { created: undefined }),
