@@ -3,9 +3,9 @@
 // Quartz or the file system.
 
 import { timestamp } from "./feed-atom"
-import { translationProblems } from "./translation"
+import { originalOf, translationProblems } from "./translation"
 import { isSource, isText, isUnknownType } from "./kinds"
-import { languageOf } from "./languages"
+import { languageOf, SITE_LANGUAGE } from "./languages"
 import { filed } from "./filing"
 import { seriesProblems } from "./series-index"
 
@@ -21,7 +21,7 @@ export type Listing = { slug: string; title: string; type: string; published?: s
 
 export type Sources = {
   references: Map<string, Reference[]>
-  // Per card: every rendition of every text that names it.
+  // Per card: the texts that name it, each once (onePerWriting).
   texts: Map<string, Listing[]>
   problems: string[]
 }
@@ -191,8 +191,25 @@ export function buildSources(pages: Page[], normalise = (target: string) => targ
       sources.texts.set(slug, texts)
     }
   }
+  const slugs = new Set(bySlug.keys())
+  for (const [card, texts] of sources.texts) {
+    sources.texts.set(card, onePerWriting(texts, bySlug, slugs))
+  }
   sources.problems = [...problems]
   return sources
+}
+
+// A text and its translation are one writing. Where both name a card, it lists the one in the
+// site's language.
+function onePerWriting(texts: Listing[], bySlug: Map<string, Page>, slugs: Set<string>): Listing[] {
+  const listed = new Set(texts.map((text) => text.slug))
+  const dropped = new Set<string>()
+  for (const { slug } of texts) {
+    const original = originalOf(bySlug.get(slug)!.frontmatter.original, slugs)
+    if (!original || !listed.has(original)) continue
+    dropped.add(languageOf(slug) === SITE_LANGUAGE ? original : slug)
+  }
+  return texts.filter((text) => !dropped.has(text.slug))
 }
 
 // The texts that name a source, newest first.
