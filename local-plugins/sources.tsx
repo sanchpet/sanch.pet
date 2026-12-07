@@ -34,7 +34,7 @@ const UI = {
   en: {
     locale: "en-GB",
     sources: "Sources",
-    texts: "Writings from this source",
+    texts: "Related writings",
     kinds: { post: "post", evergreen: "evergreen note", note: "note" } as Record<string, string>,
   },
 }
