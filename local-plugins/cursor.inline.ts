@@ -149,11 +149,10 @@ function onMove(e: PointerEvent) {
     release()
     return
   }
-  // Chrome's forecast of where the mouse is going trims the frame the drawing lags behind.
-  const predicted = e.getPredictedEvents?.() ?? []
-  const ahead = predicted[predicted.length - 1] ?? e
-  x = ahead.clientX
-  y = ahead.clientY
+  // The real position, not getPredictedEvents(): on some machines the forecast overshoots
+  // and snaps back, which reads as lag although the frame arrives sooner.
+  x = e.clientX
+  y = e.clientY
   hovered = e.target instanceof Element ? e.target : null
   // The system cursor goes only now, with the drawing in place to take over.
   html.classList.add("dc-on")
