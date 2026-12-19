@@ -51,7 +51,7 @@ export function siteSections(raw: string): Map<string, string> {
   return sections
 }
 
-// The language note sits in a tooltip, so it is plain text: Markdown keeps only its words.
+// A translation mark is one plain line: Markdown keeps only its words.
 export function plainText(markdown: string): string {
   const tree = unified().use(remarkParse).parse(markdown) as Root
   const blocks: string[] = []

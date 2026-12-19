@@ -111,7 +111,7 @@ One palette for the page and for what is drawn on it: paper and ink, steel blue 
 
 ### Secondary
 
-- **Steel Blue** (`steel-blue`): links on paper, the Russian toggle while it is on, the ground of the link preview cards and the avatar, and the first of the book cover colours. On graphite a link is `link-on-graphite`. A link under the pointer turns `cover-wine` on paper and `hover-on-graphite` on graphite.
+- **Steel Blue** (`steel-blue`): links on paper, the ground of the link preview cards and the avatar, and the first of the book cover colours. On graphite a link is `link-on-graphite`. A link under the pointer turns `cover-wine` on paper and `hover-on-graphite` on graphite.
 
 ### Tertiary
 
@@ -161,7 +161,7 @@ The wait is capped at 1 s after the first frame. A page whose roman faces have n
 
 ## Layout
 
-A single reading column. On a wide screen the left 320px column keeps the text centred and is empty but for a note's contents, drawn as dashes at its inner edge; the graph and backlinks stand in a 320px column on the right. Between 800px and 1200px the page is one column with the right column's content under the text; below 800px the same, with 2rem above the header. The header row holds the logo, and the language switch and theme toggle at its right end. A note marked as a landing page is one column of at most 800px with no sidebars.
+A single reading column. On a wide screen the left 320px column keeps the text centred and is empty but for a note's contents, drawn as dashes at its inner edge; the graph and backlinks stand in a 320px column on the right. Between 800px and 1200px the page is one column with the right column's content under the text; below 800px the same, with 2rem above the header. The header row holds the logo, and the theme toggle at its right end. A note marked as a landing page is one column of at most 800px with no sidebars.
 
 The fonts are set by the fonts plugin in `quartz.config.yaml`, not by the theme block. The garden's own CSS is emitted inside a cascade layer while the core's base rules are not, so an override of a base rule carries the important flag.
 
@@ -175,7 +175,7 @@ Such a print is pasted in, not set: photo paper (`#fbf8f1`, 0.5rem) round it in 
 
 ## Elevation & Depth
 
-The page is flat. Shadows exist only under things that float over it for a moment: the language note (`0 4px 16px rgba(0,0,0,0.15)`), a footnote tooltip (`0 6px 24px rgba(0,0,0,0.15)`), and a book pulled out of the case. Depth inside a module is drawn: the bookcase is in parallel projection with the shelf running at 18°, faces are outlined, and shade is pencil hatching at half opacity.
+The page is flat. Shadows exist only under things that float over it for a moment: a footnote tooltip (`0 6px 24px rgba(0,0,0,0.15)`), and a book pulled out of the case. Depth inside a module is drawn: the bookcase is in parallel projection with the shelf running at 18°, faces are outlined, and shade is pencil hatching at half opacity.
 
 **The Drawn Depth Rule.** A module shows depth by construction and hatching. A box-shadow on a card or a panel is not part of this system.
 
@@ -205,15 +205,15 @@ The strokes say where the reader is, not what the text holds. So at the top of s
 
 ### Site footer
 
-The last line under every page, in the column, written in Caveat at label size and `gray`: the colophon (only once it is published, and not on the colophon itself), the owner's GitHub, the feed of the page's language ("rss") and the texts' licence, CC BY 4.0, in the page's language. No rule above it and no plate behind the links; a link turns the hover colour under the pointer.
+The last line under every page, in the column, written in Caveat at label size and `gray`: the colophon (only once it is published, and not on the colophon itself), the owner's GitHub, the site's feed ("rss"), the texts' licence, CC BY 4.0, in the page's language, and the site in the other language. No rule above it and no plate behind the links; a link turns the hover colour under the pointer.
 
 ### Feed
 
-The Atom feed of each language (English at `/feed.xml`, Russian at `/ru/feed.xml`), opened in a browser, is styled by `/static/feed.css` (no XSLT, no script): the site's ground and text in light or dark by `prefers-color-scheme`, the feed title, a subscribe block, then a compact list, one line per entry: its title as a link on the left, its day in muted text on the right, a light rule between lines; below 480px the day goes under the title. A note has no title, so its line names it by its address (`2026-11-22-1840`) in IBM Plex Mono. The lines are XHTML that the feed carries in each entry (with a viewport for phones); feed readers skip it as foreign markup, and the Atom text itself is hidden. The subscribe block is a Caveat label («подписка», "subscribe") and the note on what the feed is for; the note itself gives the address. A code span in the note (the subscribe command) is copied whole on a click by `/static/feed.js`, and «скопировано» / "copied" appears beside it in Caveat for a moment; without the script a click still selects the span whole. Anything else in the document, such as a style element a browser extension injects, is hidden. The note is the `## feed` section of `site.md` in the texts (`## feed ru` for the Russian feed), written in Markdown with ordinary links: paragraphs, links, bold, italic, inline code and an Obsidian callout (`> [!note] Title`, drawn as a titled block edged in the link colour) survive, everything else keeps only its text; without the section the engine says what the address is for itself. The stream carries "rss" in Caveat above the first year's rule, at its right end.
+The Atom feed of each site (`/feed.xml`; the Russian one also stays at `sanch.pet/ru/feed.xml`), opened in a browser, is styled by `/static/feed.css` (no XSLT, no script): the site's ground and text in light or dark by `prefers-color-scheme`, the feed title, a subscribe block, then a compact list, one line per entry: its title as a link on the left, its day in muted text on the right, a light rule between lines; below 480px the day goes under the title. A note has no title, so its line names it by its address (`2026-11-22-1840`) in IBM Plex Mono. The lines are XHTML that the feed carries in each entry (with a viewport for phones); feed readers skip it as foreign markup, and the Atom text itself is hidden. The subscribe block is a Caveat label («подписка», "subscribe") and the note on what the feed is for; the note itself gives the address. A code span in the note (the subscribe command) is copied whole on a click by `/static/feed.js`, and «скопировано» / "copied" appears beside it in Caveat for a moment; without the script a click still selects the span whole. Anything else in the document, such as a style element a browser extension injects, is hidden. The note is the `## feed` section of `site.md` in the texts (`russian/site.md` for the Russian site), written in Markdown with ordinary links: paragraphs, links, bold, italic, inline code and an Obsidian callout (`> [!note] Title`, drawn as a titled block edged in the link colour) survive, everything else keeps only its text; without the section the engine says what the address is for itself. The stream carries "rss" in Caveat above the first year's rule, at its right end.
 
-### Russian toggle
+### The other language
 
-The site is English. Texts written in Russian keep their pages, but stay out of the lists (the stream, the pages of posts and notes) until the reader asks for them. One short option at the top right, "RU": plain text while Russian is hidden, filled with the link colour while it is shown. Pointing at it opens the language note, which says what it does. The choice is kept in the browser; before any choice, Russian is shown to a reader whose browser asks for Russian or who has opened a Russian text. It is applied in the head, before the page is drawn, so a list never shows its Russian lines and drops them. While Russian is hidden the stream says so in a line under the list, and a year that holds nothing else is not shown.
+Two sites share this design: sanch.pet in English and ru.sanch.pet, a small one for what is written in Russian, without the library, the radar and the races. Neither shows the other's texts in its lists. The way across is the last link of the footer, written in Latin letters on both ("in Russian", "in English"). A text that exists in both languages links to its pair in the header fields, "Also in: Russian" / «Есть и на: английском»; a text marked as a translation links to its original in the mark instead. A link that leaves for the other site looks like any external link.
 
 ### Held line
 
@@ -227,7 +227,7 @@ A footnote mark is the one exception: a superscript number at 600 on a chip of t
 
 ### Cursor
 
-With a mouse the pointer is the owner's pencil (`cursor.tsx`), drawn from a seed like every stroke and following the theme. Over a link in the text the pencil stays and pens a full-colour line under the link in place of the 45% underline. A control outside the text (a button, the language switch, a list row) is framed by four pencil corners, the pencil shrinking to its point and leaning a little towards the block. A drawn object that is a link (a book, a radar blip, a bib, a shape in a drawing) takes a marker: cream barrel, steel-blue nib. A footnote mark gets a handwritten question mark beside the point; the radar's scope a crosshair. Over running text and fields the pencil stays, its point held over the line as if about to write; the system cursor never comes back while the drawing is on, so it does not flicker between parts of the page.
+With a mouse the pointer is the owner's pencil (`cursor.tsx`), drawn from a seed like every stroke and following the theme. Over a link in the text the pencil stays and pens a full-colour line under the link in place of the 45% underline. A control outside the text (a button, a list row) is framed by four pencil corners, the pencil shrinking to its point and leaning a little towards the block. A drawn object that is a link (a book, a radar blip, a bib, a shape in a drawing) takes a marker: cream barrel, steel-blue nib. A footnote mark gets a handwritten question mark beside the point; the radar's scope a crosshair. Over running text and fields the pencil stays, its point held over the line as if about to write; the system cursor never comes back while the drawing is on, so it does not flicker between parts of the page.
 
 The drawing replaces the system cursor only after the first mouse move with the layer already mounted, so a failed script leaves the system cursor. It is off for touch and pen, under `prefers-reduced-data` and `forced-colors`; `prefers-reduced-motion` switches forms without the cross-fade and the underline without drawing on.
 
@@ -237,7 +237,7 @@ Under a post or an evergreen text, below the closing rule: the number of readers
 
 ### Popover
 
-Language note and footnote tooltip share one form: page ground, 1px rule, 6px radius, 0.85rem text, a soft shadow, at most 24rem wide. The language note's text is the `## russian` section of `site.md` in the texts, shown as plain text; without it the engine's own sentence stands.
+The footnote tooltip: page ground, 1px rule, 6px radius, 0.85rem text, a soft shadow, at most 24rem wide.
 
 ### Graph
 
