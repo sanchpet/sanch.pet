@@ -9,7 +9,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 jobs:
   watch:
@@ -23,9 +22,17 @@ jobs:
           git fetch -q --filter=blob:none https://github.com/jackyzha0/quartz.git v5
           echo "count=$(scripts/upstream/report.sh FETCH_HEAD "$RUNNER_TEMP/body.md")" >> "$GITHUB_OUTPUT"
 
+      # Opened as sanchpet-hev rather than github-actions; the token reaches issues only.
+      - id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.HEV_CLIENT_ID }}
+          private-key: ${{ secrets.HEV_APP_KEY }}
+          permission-issues: write
+
       - name: Open, refresh or close the issue
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           COUNT: ${{ steps.report.outputs.count }}
         run: |
           gh label create upstream --color 5319e7 --description "Changes in upstream Quartz" 2>/dev/null || true
