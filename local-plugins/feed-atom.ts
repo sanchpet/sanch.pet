@@ -4,7 +4,7 @@
 
 import { FEED_SCRIPT } from "./feed-copy"
 import { isText } from "./kinds"
-import type { Language } from "./languages"
+import { SITE_LANGUAGE, type Language } from "./languages"
 
 export type Page = {
   slug: string
@@ -46,6 +46,8 @@ export type Entry = {
 
 export type Feed = {
   id: string
+  // Where the feed is read now, when that is no longer its id.
+  self?: string
   home: string
   lang: string
   title: string
@@ -65,10 +67,14 @@ export function pageUrl(base: string, slug: string): string {
   return `${base}/${encodeURI(slug.replace(/(^|\/)index$/, "$1"))}`
 }
 
-// The feed of a language: English is the site's own, at the root.
+// The feed of a language: the site's own is at the root.
 export function feedSlug(lang: string): string {
-  return lang === "en" ? "feed" : `${lang}/feed`
+  return lang === SITE_LANGUAGE ? "feed" : `${lang}/feed`
 }
+
+// Ids are names, not addresses: both sites keep the ones their texts and feeds were given while
+// they were one site, or every reader would take the archive for new.
+const FIRST_HOME = "https://sanch.pet"
 
 // An entry is named by the address its text had under the language folders the site began
 // with: `formerly` when the text was renamed since, else its slug under its language.
@@ -343,7 +349,7 @@ export function entryOf(page: Page, base: string): { entry?: Entry; warnings: st
   const image = fm.type === "note" && page.image ? new URL(page.image, link).href : undefined
   const entry: Entry = {
     lang: page.lang,
-    id: entryId(base, page),
+    id: entryId(FIRST_HOME, page),
     link,
     title: (note && excerpt(note)) ?? text(fm.title) ?? page.slug,
     published,
@@ -376,10 +382,11 @@ function noteContent(
 export function buildFeed(
   entries: Entry[],
   lang: string,
-  site: { base: string; title: string; author: string },
+  site: { base: string; title: string; author: string; self?: string },
 ): Feed {
   return {
-    id: `${site.base}/${lang}/feed.xml`,
+    id: `${FIRST_HOME}/${lang}/feed.xml`,
+    ...(site.self ? { self: site.self } : {}),
     home: `${site.base}/`,
     lang,
     title: site.title,
@@ -461,7 +468,7 @@ export function renderFeed(feed: Feed): string {
   <h:meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>${x(feed.title)}</title>
   <id>${x(feed.id)}</id>
-  <link rel="self" type="application/atom+xml" href="${x(feed.id)}"/>
+  <link rel="self" type="application/atom+xml" href="${x(feed.self ?? feed.id)}"/>
   <link rel="alternate" type="text/html" href="${x(feed.home)}"/>
   <updated>${updated}</updated>
   <author>

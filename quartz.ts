@@ -1,11 +1,7 @@
 import { loadQuartzConfig, loadQuartzLayout } from "./quartz/plugins/loader/config-loader"
 import { GardenFrontmatter, ObsidianOnlyBlocks, StripPrivateLinks } from "./local-plugins/garden"
-import {
-  LanguageLinks,
-  RussianToggle,
-  FormerAddresses,
-  PageLanguage,
-} from "./local-plugins/bilingual"
+import { LanguageLinks, FormerAddresses, PageLanguage } from "./local-plugins/bilingual"
+import { HOSTS, SITE_LANGUAGE } from "./local-plugins/languages"
 import { GardenStyles } from "./local-plugins/garden-styles"
 import { InlineDrawings } from "./local-plugins/drawing"
 import { GardenBrand, HomeLogo } from "./local-plugins/brand"
@@ -48,6 +44,9 @@ import { deferGraph } from "./local-plugins/graph"
 import { PageTypeDispatcher } from "./quartz/plugins/pageTypes/dispatcher"
 
 const config = await loadQuartzConfig()
+// quartz.config.yaml describes the English site; the Russian one differs in these alone.
+config.configuration.baseUrl = HOSTS[SITE_LANGUAGE]
+if (SITE_LANGUAGE === "ru") config.configuration.locale = "ru-RU"
 // Appended last: they read what the core transformers have already resolved,
 // and links must find their language before unpublished ones are stripped.
 // First, before the table of contents collects headings that are about to go.
@@ -84,7 +83,6 @@ const header = [
   HomeLogo(),
   LibraryLink({ position: "header" }),
   StreamLink(),
-  RussianToggle(),
   GardenStyles(),
   BookcaseScript(),
   RadarScript(),
@@ -161,7 +159,8 @@ config.plugins.emitters.push(
   SiteFonts(),
   ContentCards(),
   Thumbnails(),
-  RacesFeed(),
+  // The race calendar is on the English site only.
+  ...(SITE_LANGUAGE === "en" ? [RacesFeed()] : []),
   PublicationFeed(),
   ContentProblems(),
 )

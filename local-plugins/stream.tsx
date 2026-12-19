@@ -37,7 +37,6 @@ const UI = {
     radar: (ring: string) => `на радаре, «${ring}»`,
     moved: (was: string, ring: string) => `на радаре: «${was}» → «${ring}»`,
     ran: "пробежал",
-    foreign: "Тексты на русском скрыты: их включает RU справа вверху.",
     empty: "Здесь пока пусто.",
     feed: ["Тексты приходят и в читалку: ", "лента Atom", "."],
   },
@@ -56,7 +55,6 @@ const UI = {
     radar: (ring: string) => `on the radar, “${ring}”`,
     moved: (was: string, ring: string) => `on the radar: “${was}” → “${ring}”`,
     ran: "ran",
-    foreign: "Texts in Russian are not shown: RU at the top right turns them on.",
     empty: "Nothing here yet.",
     feed: ["Texts also come to a feed reader: ", "Atom feed", "."],
   },
@@ -123,9 +121,6 @@ export const Stream = (() => {
     const bodies = new Map(allFiles.map((file) => [file.slug as string | undefined, file]))
     const href = (target: string) => resolveRelative(slug, target as FullSlug)
 
-    // What is written in Russian stays out of the list until the reader turns Russian on.
-    const russian = (event: StreamEvent) => !!event.slug && languageOf(event.slug) === "ru"
-    let hidden = false
     const target = (event: StreamEvent) => {
       if (!event.slug) {
         return (
@@ -134,14 +129,8 @@ export const Stream = (() => {
           </a>
         )
       }
-      const foreign = languageOf(event.slug) !== lang
       return (
-        <a
-          class="internal p-name u-url"
-          href={href(event.slug)}
-          lang={foreign ? languageOf(event.slug) : undefined}
-          hreflang={foreign ? languageOf(event.slug) : undefined}
-        >
+        <a class="internal p-name u-url" href={href(event.slug)}>
           {event.title}
         </a>
       )
@@ -192,18 +181,12 @@ export const Stream = (() => {
       return htmlToJsx(fileData.filePath as FilePath, root)
     }
 
-    // A row drops its day when the row above has it. Which row is above depends on whether
-    // the Russian rows are shown, so a row knows both answers.
+    // A row drops its day when the row above has it.
     let previous = ""
-    let previousShown = ""
     const row = (item: Row) => {
       const [first] = item.events
-      const inRussian = item.events.every(russian)
-      const dated = item.verb !== "noted"
-      const sameDay = item.day === previous && dated
-      const sameDayShown = item.day === previousShown && dated
+      const sameDay = item.day === previous && item.verb !== "noted"
       previous = item.day
-      if (!inRussian) previousShown = item.day
       const day = (
         <time class="dt-published" datetime={item.day}>
           {formatDay(item.day, lang, "short")}
@@ -211,13 +194,8 @@ export const Stream = (() => {
       )
       const verb = verbOf(item, ui, lang, show.length === 1)
       const alone = item.events.length === 1
-      if (inRussian) hidden = true
-      const same = `${sameDay ? " is-same-day" : ""}${sameDayShown ? " is-same-day-en" : ""}`
       return (
-        <li
-          class={`stream-row h-entry is-${item.verb}${same}`}
-          data-text-lang={inRussian ? "ru" : undefined}
-        >
+        <li class={`stream-row h-entry is-${item.verb}${sameDay ? " is-same-day" : ""}`}>
           {item.verb === "noted" ? (
             <a class="stream-day internal u-url" href={href(first.slug!)}>
               {day}
@@ -273,7 +251,6 @@ export const Stream = (() => {
         </a>
         {years.length === 0 && <p class="stream-empty">{ui.empty}</p>}
         {body}
-        {hidden && <p class="stream-foreign stream-russian">{ui.foreign}</p>}
         <p class="stream-feed">
           {ui.feed[0]}
           <a href={`/${feedSlug(lang)}.xml`} data-router-ignore>
@@ -340,8 +317,7 @@ export const Stream = (() => {
 .stream .stream-row a.stream-day:hover {
   color: var(--tertiary) !important;
 }
-html[data-russian] .stream .is-same-day .stream-day,
-html:not([data-russian]) .stream .is-same-day-en .stream-day {
+.stream .is-same-day .stream-day {
   visibility: hidden;
 }
 .stream .stream-what {
@@ -450,17 +426,7 @@ html:not([data-russian]) .stream .is-same-day-en .stream-day {
   color: var(--tertiary);
 }
 .stream .stream-feed,
-.stream .stream-foreign {
-  color: var(--gray);
-  font-size: 0.95rem;
-}
 .stream .stream-feed,
-.stream .stream-foreign {
-  margin: 2.2rem 0 0 !important;
-}
-.stream .stream-foreign + .stream-feed {
-  margin-top: 0.4rem !important;
-}
 /* The stream opens with its own pencil rule and is the listing of its folder. */
 hr:has(+ .page-footer .stream),
 :has(+ hr + .page-footer .stream) > .page-listing {
@@ -471,8 +437,7 @@ hr:has(+ .page-footer .stream),
     grid-template-columns: minmax(0, 1fr);
     padding: 0.5rem 0;
   }
-  html[data-russian] .stream .is-same-day .stream-day,
-  html:not([data-russian]) .stream .is-same-day-en .stream-day {
+  .stream .is-same-day .stream-day {
     display: none;
   }
 }

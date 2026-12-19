@@ -4,8 +4,7 @@
 import "./goatcounter-setup.inline"
 // @ts-ignore
 import "./goatcounter/count.js"
-import { counterUrl, viewsLine } from "./analytics"
-import { languageOf } from "./languages"
+import { countedPath, counterUrl, viewsLine } from "./analytics"
 
 type GoatCounter = { count(vars: { path: string; referrer?: string }): void }
 const counter = () => (window as unknown as { goatcounter?: GoatCounter }).goatcounter
@@ -17,12 +16,13 @@ let previous: string | undefined
 async function fillViews(path: string) {
   const line = document.querySelector<HTMLElement>("[data-views]")
   if (!line) return
-  const lang = languageOf(path.slice(1))
-  if (!lang) return
+  const lang = document.documentElement.lang === "ru" ? "ru" : "en"
   try {
     // GoatCounter marks even its 404 ("no views yet") cacheable with no lifetime, so the browser
     // would keep showing nothing after the first views arrive.
-    const res = await fetch(counterUrl(path), { cache: "no-cache" })
+    const res = await fetch(counterUrl(countedPath(location.hostname, path) ?? path), {
+      cache: "no-cache",
+    })
     if (!res.ok) return
     const text = viewsLine((await res.json()).count, lang)
     if (!text || location.pathname !== path) return
@@ -35,8 +35,9 @@ async function fillViews(path: string) {
 
 document.addEventListener("nav", () => {
   const path = location.pathname
-  if (location.hostname === "sanch.pet") {
-    counter()?.count({ path, ...(previous ? { referrer: previous } : {}) })
+  const counted = countedPath(location.hostname, path)
+  if (counted) {
+    counter()?.count({ path: counted, ...(previous ? { referrer: previous } : {}) })
   }
   previous = location.href
   void fillViews(path)

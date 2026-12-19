@@ -5,7 +5,8 @@ import type { QuartzPluginData } from "../quartz/plugins/vfile"
 import type { BuildCtx } from "../quartz/util/ctx"
 import { FilePath, FullSlug, resolveRelative, slugifyFilePath } from "../quartz/util/path"
 import { publishedPages, publishedSlugs } from "./garden"
-import { languageOf } from "./languages"
+import { OTHER_LANGUAGE, languageOf } from "./languages"
+import { neighbours } from "./neighbour"
 import {
   buildSources,
   contentProblems,
@@ -52,7 +53,7 @@ function sourcesOnDisk(ctx: BuildCtx): Sources {
   let sources = onDisk.get(ctx.allFiles)
   if (!sources) {
     const pages = [...publishedPages(ctx)].map(([slug, frontmatter]) => ({ slug, frontmatter }))
-    sources = buildSources(pages, slugTarget)
+    sources = buildSources(pages, slugTarget, neighbours(ctx))
     onDisk.set(ctx.allFiles, sources)
   }
   return sources
@@ -76,7 +77,7 @@ const rendered = new WeakMap<object, Sources>()
 function sourcesOf(allFiles: QuartzPluginData[], ctx: BuildCtx): Sources {
   let sources = rendered.get(allFiles)
   if (!sources) {
-    sources = buildSources(pagesOf(allFiles, ctx), slugTarget)
+    sources = buildSources(pagesOf(allFiles, ctx), slugTarget, neighbours(ctx))
     rendered.set(allFiles, sources)
   }
   return sources
@@ -190,7 +191,8 @@ export const ContentProblems: QuartzEmitterPlugin = () => ({
       .map(
         (file) => `${file.slug}: frontmatter not readable as YAML, links to the page are stripped`,
       )
-    for (const problem of [...unread, ...contentProblems(pagesOf(files, ctx), slugTarget)]) {
+    const found = contentProblems(pagesOf(files, ctx), slugTarget, neighbours(ctx))
+    for (const problem of [...unread, ...found]) {
       console.warn(`${CONTENT_PROBLEM_MARK}: ${problem}`)
     }
     return []
@@ -223,6 +225,10 @@ export const SourceList = (() => {
                     {lead}
                     {ref.slug ? (
                       <a class="internal" href={href(ref.slug)}>
+                        {title}
+                      </a>
+                    ) : ref.href ? (
+                      <a class="external" href={ref.href} hreflang={OTHER_LANGUAGE}>
                         {title}
                       </a>
                     ) : (

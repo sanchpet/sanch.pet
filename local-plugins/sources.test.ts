@@ -47,7 +47,8 @@ const allFiles = [card, text, twin, mention]
 
 function html(component: QuartzComponent, slug: string, files = allFiles): string {
   const fileData = files.find((f) => f.slug === slug)
-  return render(h(component, { fileData, allFiles: files } as unknown as QuartzComponentProps))
+  const ctx = { argv: { directory: "nowhere" }, allFiles: [] }
+  return render(h(component, { fileData, allFiles: files, ctx } as unknown as QuartzComponentProps))
 }
 
 describe("the bibliography under a text", () => {
@@ -238,7 +239,7 @@ describe("the content problems in the build log", () => {
     const odd = file("ru/posts/odd", { type: "x\n::error::injected" })
     const content = [...allFiles, odd].map((data) => [undefined, { data }])
     const emitted = await ContentProblems().emit(
-      {} as BuildCtx,
+      { argv: { directory: "nowhere" }, allFiles: [] } as unknown as BuildCtx,
       content as unknown as ProcessedContent[],
       {} as never,
     )

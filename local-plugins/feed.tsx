@@ -2,7 +2,8 @@ import type { BuildCtx } from "../quartz/util/ctx"
 import type { QuartzEmitterPlugin } from "../quartz/plugins/types"
 import { write } from "../quartz/plugins/emitters/helpers"
 import type { FullSlug } from "../quartz/util/path"
-import { LANGUAGES, SITE_LANGUAGE, languageOf } from "./languages"
+import { SITE_LANGUAGE, languageOf } from "./languages"
+import { neighbourUrl, neighbours } from "./neighbour"
 import {
   blocksHtml,
   blocksText,
@@ -27,7 +28,7 @@ import { textFontFaces } from "./fonts"
 export const FEED_PROBLEM_MARK = "garden: feed problem"
 
 // What the site publishes, as a contract for readers and for the poster in publish.yaml:
-// one Atom feed per language, holding texts only (posts, evergreen texts, notes), not the
+// one Atom feed per site, holding texts only (posts, evergreen texts, notes), not the
 // catalogue events of the stream. An entry's id is the
 // text's address, so a new edition of a text moves `updated` and makes no new entry.
 export const PublicationFeed: QuartzEmitterPlugin = () => ({
@@ -61,16 +62,19 @@ export const PublicationFeed: QuartzEmitterPlugin = () => ({
       for (const warning of warnings) console.warn(`${FEED_PROBLEM_MARK}: ${warning}`)
       if (entry) entries.push(entry)
     }
-    for (const lang of LANGUAGES) {
-      const content = renderFeed({
-        ...buildFeed(entries, lang, site),
-        note: feedNote(siteText(ctx.argv.directory, lang, "feed"), lang),
-      })
-      // The English feed was at en/feed.xml while the texts lived in language folders; readers
-      // subscribed there keep getting it.
-      const slugs = lang === SITE_LANGUAGE ? [feedSlug(lang), `${lang}/feed`] : [feedSlug(lang)]
-      for (const slug of slugs) yield write({ ctx, slug: slug as FullSlug, ext: ".xml", content })
-    }
+    const lang = SITE_LANGUAGE
+    const feed = renderFeed({
+      ...buildFeed(entries, lang, {
+        ...site,
+        ...(lang === "en" ? {} : { self: pageUrl(site.base, `${feedSlug(lang)}.xml`) }),
+      }),
+      note: feedNote(siteText(ctx.argv.directory, lang, "feed"), lang),
+    })
+    // The feeds were at en/feed.xml and ru/feed.xml while the texts lived in language folders;
+    // readers subscribed there keep getting them. publish.yaml puts the Russian one there.
+    const slugs = lang === "en" ? [feedSlug(lang), "en/feed"] : [feedSlug(lang)]
+    for (const slug of slugs)
+      yield write({ ctx, slug: slug as FullSlug, ext: ".xml", content: feed })
     yield write({
       ctx,
       slug: FEED_STYLESHEET.slice(1).replace(/\.css$/, "") as FullSlug,
@@ -108,6 +112,8 @@ function translatedLine(
   const lang = languageOf(slug)
   if (!kind || !lang) return undefined
   const original = originalOf(frontmatter.original, publishedSlugs(ctx))
+  const away = originalOf(frontmatter.original, new Set(neighbours(ctx).keys()))
+  const url = original ? pageUrl(base, original) : away && neighbourUrl(away)
   const own = siteText(ctx.argv.directory, lang, `translation ${kind}`)
-  return feedLine(lang, kind, original && pageUrl(base, original), own && plainText(own))
+  return feedLine(lang, kind, url, own && plainText(own))
 }

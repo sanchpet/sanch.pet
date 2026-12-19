@@ -443,10 +443,6 @@ article :is(h4, h5, h6) {
   color: var(--gray) !important;
   opacity: 1 !important;
 }
-/* A language the note does not exist in is dimmed, and still readable. */
-.language-switch a.missing {
-  opacity: 0.7 !important;
-}
 `
   // The graph plugin fixes the radius of a node and has no setting for the opening zoom, so
   // larger nodes and names come from zooming in once the graph is up: d3-zoom reads the

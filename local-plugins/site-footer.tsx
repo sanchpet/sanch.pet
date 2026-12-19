@@ -2,19 +2,22 @@ import type { QuartzComponent, QuartzComponentConstructor } from "../quartz/comp
 import { FullSlug, resolveRelative } from "../quartz/util/path"
 import { publishedSlugs } from "./garden"
 import { feedSlug } from "./feed-atom"
-import { languageOf, type Language } from "./languages"
+import { HOSTS, OTHER_LANGUAGE, languageOf, type Language } from "./languages"
+import { neighbours } from "./neighbour"
 
 const COLOPHON: Record<Language, string> = {
   ru: "колофон",
   en: "colophon",
 }
+// The way to the other site, named in the language of this one.
+const OTHER: Record<Language, string> = { ru: "in English", en: "in Russian" }
 const GITHUB = "https://github.com/sanchpet"
 // The texts' licence; the engine's code is MIT, in its own repository.
 const LICENCE = (lang: Language) => `https://creativecommons.org/licenses/by/4.0/deed.${lang}`
 
 // The last line under every page, written in the margin like the labels of blocks: the
-// colophon in the page's language once it is out, the owner's GitHub, the feed and the texts'
-// licence.
+// colophon in the page's language once it is out, the owner's GitHub, the feed, the texts'
+// licence and the other site.
 export const SiteFooter = (() => {
   const Footer: QuartzComponent = ({ fileData, ctx }) => {
     const slug = fileData.slug as FullSlug
@@ -38,6 +41,11 @@ export const SiteFooter = (() => {
         <a class="external" href={LICENCE(lang)} rel="license">
           cc by
         </a>
+        {neighbours(ctx).has("index") && (
+          <a class="external" href={`https://${HOSTS[OTHER_LANGUAGE]}/`} hreflang={OTHER_LANGUAGE}>
+            {OTHER[lang]}
+          </a>
+        )}
       </p>
     )
   }

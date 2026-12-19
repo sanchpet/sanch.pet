@@ -1,6 +1,6 @@
 # sanch.pet
 
-The engine behind [sanch.pet](https://sanch.pet), an English site with some texts in Russian: posts, evergreen notes, a library, a tech radar and a race calendar. The texts live in [sanchpet/texts](https://github.com/sanchpet/texts); this repo turns them into the site.
+The engine behind [sanch.pet](https://sanch.pet), an English site with posts, evergreen notes, a library, a tech radar and a race calendar, and behind [ru.sanch.pet](https://ru.sanch.pet), a small site of what is written in Russian. The texts live in [sanchpet/texts](https://github.com/sanchpet/texts); this repo turns them into the sites.
 
 ## Layout
 
@@ -22,7 +22,7 @@ git clone https://github.com/sanchpet/texts ../texts
 npx quartz build -d ../texts --serve
 ```
 
-The texts are grouped by folders the site does not have: `sources/` for the cards of books and courses, `writings/` for posts, notes and evergreen notes. `npx tsx scripts/filing/cli.ts ../texts` files what they hold into the site's sections in the clone; without it those pages are missing.
+The texts are grouped by folders the site does not have: `sources/` for the cards of books and courses, `writings/` for posts, notes and evergreen notes, `russian/` for the Russian site. `npx tsx scripts/filing/cli.ts ../texts` files what they hold into the site's sections in the clone; without it those pages are missing. It leaves the clone with the texts of one site, the English one, and a list of the other's pages for links to them (`neighbour.json`). With `SITE=ru` set for both commands they file and build the Russian site; it needs a clone of its own.
 
 The pictures come out in colour that way. To see them as the site prints them, build from a clean clone of the texts after `npx tsx scripts/prints/cli.ts ../texts`; it rewrites that clone (pictures and links), and `git -C ../texts checkout . && git -C ../texts clean -fd` restores it.
 
@@ -30,7 +30,7 @@ Without the race feed at `races-feed/events.json` (branch `public` of [sanchpet/
 
 ## Publishing
 
-A push to `main`, or a `repository_dispatch` from texts, runs the Publish workflow: it builds the site, replaces CDN assets with self-hosted copies and force-pushes the result to the `public` branch as one commit. The server pulls that branch every minute.
+A push to `main`, or a `repository_dispatch` from texts, runs the Publish workflow: it builds both sites, replaces CDN assets with self-hosted copies and force-pushes each result as one commit, the English site to the `public` branch and the Russian one to `public-ru`. The server pulls those branches every minute.
 
 ## Upstream
 

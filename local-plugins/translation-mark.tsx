@@ -1,10 +1,10 @@
 import { FullSlug, resolveRelative } from "../quartz/util/path"
-import { languageOf } from "./languages"
+import { OTHER_LANGUAGE, languageOf } from "./languages"
 import { plainText, siteText } from "./site-texts"
 import { isHome, markOf, originalOf, translationOf } from "./translation"
 
 // A slip of paper stuck to a translated page: what kind of translation it is, a link to the
-// original, and the language note the switch shows, folded. Nothing for an unknown value, the
+// original, on this site or, at `elsewhere`, on the other. Nothing for an unknown value, the
 // owner's text, or the home page.
 export function translationMark(
   slug: FullSlug,
@@ -12,6 +12,7 @@ export function translationMark(
   from: unknown,
   contentDir: string,
   published: Set<string>,
+  elsewhere?: string,
 ) {
   const kind = translationOf(value)
   const lang = languageOf(slug)
@@ -19,17 +20,18 @@ export function translationMark(
   const own = siteText(contentDir, lang, `translation ${kind}`)
   const mark = markOf(lang, kind, own && plainText(own))
   const original = originalOf(from, published)
+  const href = original ? resolveRelative(slug, original as FullSlug) : elsewhere
   return (
     <aside class="translation-mark" lang={lang}>
       <p>
         {mark.text}
-        {original && (
+        {href && (
           <span class="to-original">
             {" · "}
             <a
-              class="internal"
-              href={resolveRelative(slug, original as FullSlug)}
-              hreflang={languageOf(original)}
+              class={original ? "internal" : "external"}
+              href={href}
+              hreflang={original ? languageOf(original) : OTHER_LANGUAGE}
             >
               {mark.see}
             </a>
@@ -83,12 +85,12 @@ export const translationMarkCss = `
   font-size: 1.1rem;
   line-height: 1.15;
 }
-.translation-mark a.internal {
+.translation-mark a:is(.internal, .external) {
   padding: 0;
   background: none;
   color: #1e3959;
 }
-.translation-mark a.internal:hover {
+.translation-mark a:is(.internal, .external):hover {
   color: #8c2f39;
 }
 .translation-mark .to-original {

@@ -37,7 +37,7 @@ put(
     "",
     "Второй абзац.",
     "",
-    "## language ru",
+    "## translation machine ru",
     "",
     "  ",
   ].join("\n"),
@@ -53,8 +53,8 @@ describe("site texts", () => {
   })
 
   test("a missing file, a missing section or an empty one says nothing", () => {
-    assert.strictEqual(siteText(content, "en", "language"), undefined)
-    assert.strictEqual(siteText(content, "ru", "language"), undefined)
+    assert.strictEqual(siteText(content, "en", "translation machine"), undefined)
+    assert.strictEqual(siteText(content, "ru", "translation machine"), undefined)
     assert.strictEqual(siteText(path.join(content, "nowhere"), "ru", "feed"), undefined)
   })
 

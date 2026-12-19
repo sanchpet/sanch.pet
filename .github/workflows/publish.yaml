@@ -61,19 +61,25 @@ jobs:
       - name: Print the pictures
         run: npx tsx scripts/prints/cli.ts content
 
-      # The texts are grouped by folders the site does not have (sources/, writings/).
-      - name: File the texts into the site's sections
-        run: npx tsx scripts/filing/cli.ts content
-
-      - name: Build
+      # Two sites from one checkout of the texts: English in public, Russian in public-ru.
+      - name: Build both sites
         run: |
           set -o pipefail
-          npx quartz build -d content -o public 2>&1 | tee build.log
+          cp -R content content-ru
+          build() {
+            SITE=$1 npx tsx scripts/filing/cli.ts "$2"
+            SITE=$1 npx quartz build -d "$2" -o "$3" 2>&1 | tee -a build.log
+          }
+          build en content public
+          build ru content-ru public-ru
+          # Where the Russian feed was until December 2026; its subscribers keep it.
+          mkdir -p public/ru
+          cp public-ru/feed.xml public/ru/feed.xml
 
       # Plugins load KaTeX, Mermaid, d3, pixi.js and Leaflet from CDNs; the site serves them
       # itself, and a CDN address left in the output fails the publication.
       - name: Serve third-party code from the site
-        run: npx tsx scripts/self-host/cli.ts public
+        run: for site in public public-ru; do npx tsx scripts/self-host/cli.ts "$site"; done
 
       # The two replicas pull a publication up to a minute apart, and an open tab keeps the
       # stylesheets it loaded, so hashed files the new build dropped stay published for a week.
@@ -81,19 +87,21 @@ jobs:
       - name: Keep the previous build's hashed files
         run: |
           url="https://github.com/${{ github.repository }}.git"
-          status=0
-          git ls-remote --exit-code --heads "$url" public > /dev/null || status=$?
-          case $status in
-            0) git clone -q --depth 1 --branch public "$url" previous ;;
-            2) mkdir previous ;;
-            *) exit "$status" ;;
-          esac
-          npx tsx scripts/retain/cli.ts previous public
+          for site in public public-ru; do
+            status=0
+            git ls-remote --exit-code --heads "$url" "$site" > /dev/null || status=$?
+            case $status in
+              0) git clone -q --depth 1 --branch "$site" "$url" "previous/$site" ;;
+              2) mkdir -p "previous/$site" ;;
+              *) exit "$status" ;;
+            esac
+            npx tsx scripts/retain/cli.ts "previous/$site" "$site"
+          done
 
       # A .br copy beside each text file, which the server sends to browsers that accept brotli,
       # and an .etag beside every file, so both replicas answer a revalidation alike.
       - name: Compress and tag for the server
-        run: npx tsx scripts/precompress/cli.ts public
+        run: for site in public public-ru; do npx tsx scripts/precompress/cli.ts "$site"; done
 
       # With `shell: bash` a pipeline fails when its grep finds nothing, and «None.» is printed.
       - name: Report what the build stripped or could not use
@@ -111,18 +119,20 @@ jobs:
           grep 'garden: feed problem' build.log | sed 's/^/::warning::/' || true
           grep 'garden: content problem' build.log | sed 's/^/::warning::/' || true
 
-      # The cluster serves this branch through git-sync, so a single commit keeps its clone small.
+      # The cluster serves these branches through git-sync, so a single commit keeps its clone small.
+      # The Russian site first: old addresses on the English one redirect to it.
       # Only main publishes: a manual run on another branch builds and stops here.
-      - name: Push to the public branch
+      - name: Push to the public branches
         if: github.ref == 'refs/heads/main'
-        working-directory: public
         run: |
-          texts=$(git -C ../content rev-parse --short HEAD)
-          git init -q -b public
-          git add -A
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "Build from sanch.pet ${GITHUB_SHA::7}, texts ${texts}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" public
+          texts=$(git -C content rev-parse --short HEAD)
+          for site in public-ru public; do
+            git -C "$site" init -q -b "$site"
+            git -C "$site" add -A
+            git -C "$site" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Build from sanch.pet ${GITHUB_SHA::7}, texts ${texts}"
+            git -C "$site" push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$site"
+          done
 
       # The site is out by now: nothing in these two steps may turn the publication red.
       # Copied out with their language folders: the artifact of a single file would lose its path.

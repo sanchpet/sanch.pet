@@ -3,9 +3,10 @@
 // Quartz or the file system.
 
 import { timestamp } from "./feed-atom"
-import { originalOf, translationProblems } from "./translation"
+import { translationProblems } from "./translation"
 import { isSource, isText, isUnknownType } from "./kinds"
-import { languageOf, SITE_LANGUAGE } from "./languages"
+import { languageOf } from "./languages"
+import { neighbourPage, neighbourUrl, type Neighbours } from "./neighbour"
 import { filed } from "./filing"
 import { seriesProblems } from "./series-index"
 
@@ -14,14 +15,21 @@ export type Page = { slug: string; frontmatter: Record<string, unknown> }
 // A link to a card, or a source that has no card and is named by its text.
 export type Item = { target: string; label?: string } | { text: string }
 
-// One line of a bibliography; `slug` is set when the source has a published card.
-export type Reference = { title: string; slug?: string; author?: string; year?: string }
+// One line of a bibliography; `slug` is set when the source has a published card,
+// `href` is its card on the other site.
+export type Reference = {
+  title: string
+  slug?: string
+  href?: string
+  author?: string
+  year?: string
+}
 
 export type Listing = { slug: string; title: string; type: string; published?: string }
 
 export type Sources = {
   references: Map<string, Reference[]>
-  // Per card: the texts that name it, each once (onePerWriting).
+  // Per card: the texts that name it.
   texts: Map<string, Listing[]>
   problems: string[]
 }
@@ -115,7 +123,7 @@ function referenceTo(card: Page): Reference {
   const year = scalar(fm.year)
   return {
     slug: card.slug,
-    title: scalar(fm.title) || card.slug.split("/").pop()!,
+    title: scalar(fm.title) || scalar([fm.aliases].flat()[0]) || card.slug.split("/").pop()!,
     ...(names(fm.author) ? { author: names(fm.author) } : {}),
     ...(year && year !== "0" ? { year } : {}),
   }
@@ -142,8 +150,22 @@ function listingOf(page: Page): Listing {
   }
 }
 
-// `pages` are the published pages. `normalise` turns a link target into the form slugs have.
-export function buildSources(pages: Page[], normalise = (target: string) => target): Sources {
+// A card that is on the other site: the line links to it there.
+function beyond(target: string, others: Neighbours): Reference | undefined {
+  const slug = neighbourPage(target, others)
+  const frontmatter = slug ? others.get(slug)! : undefined
+  if (!slug || !frontmatter || !isSource(frontmatter.type)) return undefined
+  const { slug: _slug, ...ref } = referenceTo({ slug, frontmatter })
+  return { ...ref, href: neighbourUrl(slug) }
+}
+
+// `pages` are the published pages, `others` those of the other site. `normalise` turns a link
+// target into the form slugs have.
+export function buildSources(
+  pages: Page[],
+  normalise = (target: string) => target,
+  others: Neighbours = new Map(),
+): Sources {
   const bySlug = new Map(pages.map((page) => [page.slug, page]))
   const cards = pages.filter((page) => isSource(page.frontmatter.type)).map((page) => page.slug)
   const sources: Sources = { references: new Map(), texts: new Map(), problems: [] }
@@ -170,14 +192,15 @@ export function buildSources(pages: Page[], normalise = (target: string) => targ
               `${source} names several cards (${matches.join(", ")}), the first is taken: a folder in the link tells them apart`,
             )
           }
-        } else {
+        } else if ((ref = beyond(normalise(item.target), others)) === undefined) {
           if (item.label) ref = { title: item.label }
           const fate = item.label ? "shown as text" : "left out: it has no label"
           problems.add(`${source} is not a published source card, ${fate}`)
         }
       }
       if (!ref) continue
-      const key = ref.slug ? `card ${ref.slug}` : `text ${ref.title}`
+      const card = ref.slug ?? ref.href
+      const key = card ? `card ${card}` : `text ${ref.title}`
       if (seen.has(key)) continue
       seen.add(key)
       references.push(ref)
@@ -191,25 +214,8 @@ export function buildSources(pages: Page[], normalise = (target: string) => targ
       sources.texts.set(slug, texts)
     }
   }
-  const slugs = new Set(bySlug.keys())
-  for (const [card, texts] of sources.texts) {
-    sources.texts.set(card, onePerWriting(texts, bySlug, slugs))
-  }
   sources.problems = [...problems]
   return sources
-}
-
-// A text and its translation are one writing. Where both name a card, it lists the one in the
-// site's language.
-function onePerWriting(texts: Listing[], bySlug: Map<string, Page>, slugs: Set<string>): Listing[] {
-  const listed = new Set(texts.map((text) => text.slug))
-  const dropped = new Set<string>()
-  for (const { slug } of texts) {
-    const original = originalOf(bySlug.get(slug)!.frontmatter.original, slugs)
-    if (!original || !listed.has(original)) continue
-    dropped.add(languageOf(slug) === SITE_LANGUAGE ? original : slug)
-  }
-  return texts.filter((text) => !dropped.has(text.slug))
 }
 
 // The texts that name a source, newest first.
@@ -220,7 +226,11 @@ export function textsFor(listings: Listing[]): Listing[] {
 }
 
 // What the build log says about the content: a `type` outside the registry, then the sources.
-export function contentProblems(pages: Page[], normalise?: (target: string) => string): string[] {
+export function contentProblems(
+  pages: Page[],
+  normalise?: (target: string) => string,
+  others: Neighbours = new Map(),
+): string[] {
   const types = pages.flatMap(({ slug, frontmatter: { type } }) =>
     isUnknownType(type) ? [`${slug}: unknown type ${JSON.stringify(type)}`] : [],
   )
@@ -228,7 +238,7 @@ export function contentProblems(pages: Page[], normalise?: (target: string) => s
   return [
     ...types,
     ...series,
-    ...translationProblems(pages),
-    ...buildSources(pages, normalise).problems,
+    ...translationProblems(pages, others.keys()),
+    ...buildSources(pages, normalise, others).problems,
   ]
 }
