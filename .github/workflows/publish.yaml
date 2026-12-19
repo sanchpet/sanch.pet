@@ -160,8 +160,10 @@ jobs:
   # touching the site, and the bot token never meets the build.
   announce:
     needs: publish
+    # Paused unless the repository variable TELEGRAM_ANNOUNCE is "on". Texts published meanwhile are
+    # not in the journal: empty posted.json on announce-state first, or they are all announced at once.
     # Only from main: a manual run from another ref would bring its own script to the secret.
-    if: github.ref == 'refs/heads/main' && needs.publish.outputs.feeds != ''
+    if: vars.TELEGRAM_ANNOUNCE == 'on' && github.ref == 'refs/heads/main' && needs.publish.outputs.feeds != ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
