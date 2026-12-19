@@ -1,10 +1,18 @@
 import type { QuartzTransformerPlugin } from "../quartz/plugins/types"
+import type { Language } from "./languages"
 
 // How the owner lays his files out is not how the site is laid out. These folders group the
 // texts for him in the vault: `sources/` holds the cards of books and courses with the pages
-// that shelve them, `writings/` what he writes. The site has neither: the build files what
-// they hold into its sections (scripts/filing), so `writings/posts/a` is read at `/posts/a`.
-export const VAULT_FOLDERS = ["sources/", "writings/"] as const
+// that shelve them, `writings/` what he writes, `russian/` the whole of the Russian site. No site
+// has them: the build files what they hold into its sections (scripts/filing), so
+// `writings/posts/a` is read at `/posts/a`.
+export const VAULT_FOLDERS = ["sources/", "writings/", "russian/"] as const
+
+// Which site a file of the texts goes to; the pictures serve both.
+export function siteOf(file: string): Language | undefined {
+  if (file.startsWith("media/")) return undefined
+  return file.startsWith("russian/") ? "ru" : "en"
+}
 
 // Where the site has a page, given its place in the vault. A link written there names it so.
 export function filed(target: string): string {

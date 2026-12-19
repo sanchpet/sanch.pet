@@ -16,12 +16,15 @@ configuration:
     - "*.base"
     # Drawing sources; the page embeds the SVG rendered from them.
     - "**/*.excalidraw.md"
-    # What the site itself says (feed note, language note); local-plugins/site-texts.ts reads it.
+    # What the site itself says (the feed note); local-plugins/site-texts.ts reads it.
     - site.md
     # The folders the texts are grouped by in the vault; scripts/filing files what they hold
     # into the site's sections (local-plugins/filing.ts).
     - sources/**
     - writings/**
+    - russian/**
+    # The other site's pages, for links to them (local-plugins/neighbour.ts).
+    - neighbour.json
     # Quartz's own icon and social card; local-plugins/brand.tsx emits ours.
     - icon.png
     - og-image.png
@@ -148,7 +151,7 @@ plugins:
     enabled: true
     options:
       enableSiteMap: true
-      # local-plugins/feed.tsx emits the feeds: Atom per language, publications only.
+      # local-plugins/feed.tsx emits the feed: Atom, publications only.
       enableRSS: false
   - source: "@quartz-community/favicon"
     enabled: false

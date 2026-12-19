@@ -342,18 +342,6 @@ describe("the texts of a source card", () => {
     )
   })
 
-  test("a text and its translation are listed once, in the site's language", () => {
-    const translation = from("en/posts/a-in-english", { original: "[[a]]" })
-    const slugsOf = (pages: Page[]) => texts(pages, "en").map((text) => text.slug)
-    assert.deepStrictEqual(slugsOf([from("ru/posts/a"), translation]), ["en/posts/a-in-english"])
-    // A translation that does not name the card itself leaves the original in the list.
-    const silent = post(undefined, "en/posts/a-in-english", { original: "[[a]]" })
-    assert.deepStrictEqual(slugsOf([from("ru/posts/a"), silent]), ["ru/posts/a"])
-    // Translated from the site's language, it is the original that stays.
-    const russian = from("ru/posts/b-po-russki", { original: "[[b]]" })
-    assert.deepStrictEqual(slugsOf([from("en/posts/b"), russian]), ["en/posts/b"])
-  })
-
   test("newest first, the undated last, ties by address", () => {
     const pages = [
       from("ru/posts/undated", { created: undefined }),
@@ -371,6 +359,36 @@ describe("the texts of a source card", () => {
       texts([...pages].reverse(), "ru").map((text) => text.slug),
       order,
     )
+  })
+})
+
+describe("a source whose card is on the other site", () => {
+  const others = new Map([
+    [
+      "library/misbehaving",
+      { type: "book", aliases: ["Misbehaving"], author: "Richard H. Thaler", year: 2015 },
+    ],
+    ["evergreen/thinking", { type: "evergreen", aliases: ["Thinking"] }],
+  ])
+  const built = (source: string) => buildSources([post([source], "posts/a")], undefined, others)
+
+  test("is a line like any other, linked to the card there", () => {
+    const { references: refs, problems } = built("[[misbehaving|Misbehaving]]")
+    assert.deepStrictEqual(refs.get("posts/a"), [
+      {
+        title: "Misbehaving",
+        href: "https://ru.sanch.pet/library/misbehaving",
+        author: "Richard H. Thaler",
+        year: "2015",
+      },
+    ])
+    assert.deepStrictEqual(problems, [])
+  })
+
+  test("a page there that is no source card is still a problem", () => {
+    const { references: refs, problems } = built("[[thinking|Thinking]]")
+    assert.deepStrictEqual(refs.get("posts/a"), [{ title: "Thinking" }])
+    assert.strictEqual(problems.length, 1)
   })
 })
 

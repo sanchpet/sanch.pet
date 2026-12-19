@@ -1,5 +1,6 @@
 import { blob, f, outline as closedStroke, seeded, wobble } from "../hand"
 import { fallbackSpine, hashPath, spineInk, type Point } from "../bookcase/geometry"
+import { HOSTS, SITE_LANGUAGE } from "../languages"
 import { fit, lineHeight, outline, widthOf, wrap, type Face } from "./type"
 
 // Link preview cards drawn from a page's content (1200×630, the size preview services expect).
@@ -179,7 +180,7 @@ function scope(card: Extract<Card, { kind: "tool" }>): string {
 
 export function drawCard(card: Card): string {
   const label = set(card.label, "hand", 46, MARGIN + 88, 103, HAND)
-  const site = "sanch.pet"
+  const site = HOSTS[SITE_LANGUAGE]
   const foot =
     set(site, "hand", 36, RIGHT - widthOf(site, "hand", 36), 578, HAND) +
     (card.foot ? set(card.foot, "hand", 36, MARGIN, 578, HAND) : "")

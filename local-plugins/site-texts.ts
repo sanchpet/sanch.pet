@@ -7,11 +7,9 @@ import { SITE_LANGUAGE, type Language } from "./languages"
 
 // What the site itself says around the texts lives in one Markdown file, `site.md` at the root
 // of the texts, one `## key` section per text, so the owner edits it like any text and a new
-// text is a new heading. The site speaks English; what it says to a Russian reader (the note of
-// the Russian feed) is the section `## key ru`. quartz.config.yaml keeps the file out of the pages; the engine reads it
+// text is a new heading. Each site has its own (`russian/site.md`). quartz.config.yaml keeps the file out of the pages; the engine reads it
 // here. A missing file or section, or an empty one, is `undefined`, and the caller decides.
-export type SiteText =
-  "feed" | "language" | "russian" | "translation machine" | "translation edited"
+export type SiteText = "feed" | "translation machine" | "translation edited"
 
 export function siteText(contentDir: string, lang: Language, name: SiteText): string | undefined {
   let raw: string

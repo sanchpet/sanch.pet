@@ -87,4 +87,56 @@ describe("fileTexts", () => {
     assert.throws(() => fileTexts(root), /library\/x\.md/)
     assert.strictEqual(fs.readFileSync(path.join(root, "library/x.md"), "utf8"), "b")
   })
+
+  const both = {
+    "index.md": "---\ntitle: sanchpet\n---\n",
+    "site.md": "## feed\n",
+    "sources/library/x.md": "---\ntype: book\naliases: [X]\ntimeEntries: [1]\n---\n",
+    "writings/evergreen/a.md": '---\ntype: evergreen\noriginal: "[[a-ru]]"\n---\n',
+    "writings/evergreen/d.md": "---\ntype: evergreen\ndraft: true\n---\n",
+    "russian/index.md": "---\ntitle: sanchpet\n---\n",
+    "russian/site.md": "## feed\n",
+    "russian/evergreen/a-ru.md": "---\ntype: evergreen\nlang: ru\n---\n",
+    "media/p.svg": "<svg/>",
+  }
+  const left = (root: string) =>
+    fs
+      .readdirSync(root, { recursive: true, encoding: "utf8" })
+      .filter((entry) => fs.statSync(path.join(root, entry)).isFile())
+      .sort()
+  const registered = (root: string) =>
+    JSON.parse(fs.readFileSync(path.join(root, "neighbour.json"), "utf8"))
+
+  test("the English site loses the Russian texts and knows where they went", () => {
+    const root = checkout(both)
+    fileTexts(root, undefined, "en")
+    assert.deepStrictEqual(left(root), [
+      "evergreen/a.md",
+      "evergreen/d.md",
+      "index.md",
+      "library/x.md",
+      "media/p.svg",
+      "neighbour.json",
+      "site.md",
+    ])
+    assert.deepStrictEqual(Object.keys(registered(root)), ["evergreen/a-ru", "index"])
+  })
+
+  test("the Russian site is what is under russian/, with the pictures", () => {
+    const root = checkout(both)
+    fileTexts(root, undefined, "ru")
+    assert.deepStrictEqual(left(root), [
+      "evergreen/a-ru.md",
+      "index.md",
+      "media/p.svg",
+      "neighbour.json",
+      "site.md",
+    ])
+    // A draft stays unknown to the other site, and only what a link needs is kept of a page.
+    assert.deepStrictEqual(registered(root), {
+      "evergreen/a": { type: "evergreen", original: "[[a-ru]]" },
+      index: { title: "sanchpet" },
+      "library/x": { type: "book", aliases: ["X"] },
+    })
+  })
 })

@@ -72,8 +72,9 @@ const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
 // For the build log: a value the engine does not know, or an original that is not on the site.
 export function translationProblems(
   pages: { slug: string; frontmatter: Record<string, unknown> }[],
+  others: Iterable<string> = [],
 ): string[] {
-  const slugs = new Set(pages.map((page) => page.slug))
+  const slugs = new Set([...pages.map((page) => page.slug), ...others])
   return pages.flatMap(({ slug, frontmatter: { translation, original } }) => {
     if (translation === undefined || translation === null) return []
     if (!translationOf(translation)) {

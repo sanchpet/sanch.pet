@@ -1,17 +1,20 @@
 import type { Element, Root } from "hast"
 import { visit } from "unist-util-visit"
-import type { QuartzComponent, QuartzComponentConstructor } from "../quartz/components/types"
 import type { QuartzEmitterPlugin, QuartzTransformerPlugin } from "../quartz/plugins/types"
 import { write } from "../quartz/plugins/emitters/helpers"
-import { FilePath, FullSlug, resolveRelative, simplifySlug } from "../quartz/util/path"
+import { FilePath, FullSlug, resolveRelative, slugTag, simplifySlug } from "../quartz/util/path"
 import { publishedPages, publishedSlugs } from "./garden"
-import { LANGUAGES, formerAddresses, languageFrom, languageOf, relinked } from "./languages"
-import { plainText, siteText } from "./site-texts"
+import {
+  LANGUAGES,
+  OTHER_LANGUAGE,
+  SITE_LANGUAGE,
+  formerAddresses,
+  languageFrom,
+  languageOf,
+  relinked,
+} from "./languages"
 import { filed } from "./filing"
-// @ts-ignore
-import script from "./russian-toggle.inline"
-// @ts-ignore
-import headScript from "./russian-head.inline"
+import { neighbourPage, neighbourUrl, neighbours, type Neighbours } from "./neighbour"
 
 export { LANGUAGES, languageOf }
 
@@ -33,11 +36,13 @@ export const PageLanguage: QuartzTransformerPlugin = () => ({
 // A wikilink names a note, and Quartz leaves it unresolved when the name sits deeper than the
 // link says; match it by path suffix, the shortest address first. A link written to an address
 // from the language folders (a drawing keeps such links) leads where that address leads now.
+// A link to a text of the other site leaves this one.
 export const LanguageLinks: QuartzTransformerPlugin = () => ({
   name: "LanguageLinks",
   htmlPlugins(ctx) {
     const published = publishedSlugs(ctx)
     const former = formerPages(publishedPages(ctx), published)
+    const others = neighbours(ctx)
     const resolve = (written: string): FullSlug | undefined => {
       const target = filed(written)
       if (published.has(target)) return target as FullSlug
@@ -55,8 +60,20 @@ export const LanguageLinks: QuartzTransformerPlugin = () => ({
           const target = node.properties?.["data-slug"]
           if (typeof target !== "string") return
           const resolved = resolve(target)
-          if (!resolved || resolved === target) return
+          if (resolved === target) return
           const [, anchor] = String(node.properties.href ?? "").split("#")
+          if (!resolved) {
+            const page = neighbourPage(target, others)
+            if (!page) return
+            const classes = [node.properties.className ?? []].flat().filter((c) => c !== "internal")
+            node.properties.className = [...classes, "external"] as string[]
+            node.properties.href = neighbourUrl(page) + (anchor ? `#${anchor}` : "")
+            node.properties.hreflang = OTHER_LANGUAGE
+            delete node.properties["data-slug"]
+            const gone = simplifySlug(target as FullSlug)
+            file.data.links = file.data.links?.filter((link) => link !== gone)
+            return
+          }
           node.properties["data-slug"] = resolved
           node.properties.href = resolveRelative(from, resolved) + (anchor ? `#${anchor}` : "")
           const [stale, fresh] = [simplifySlug(target as FullSlug), simplifySlug(resolved)]
@@ -80,6 +97,8 @@ export function formerPages(
       if (typeof old === "string" && !taken.has(old)) former.set(old.replace(/\/$/, "/index"), slug)
     }
   }
+  // The Russian site is younger than the language folders.
+  if (SITE_LANGUAGE !== "en") return former
   // A folder of notes is listed on a page of its own, which the notes do not name.
   const listings = [...pages.keys()].flatMap((slug) =>
     slug
@@ -95,169 +114,58 @@ export function formerPages(
   return former
 }
 
+// The Russian texts were on the English site until December 2026: every address one had there
+// leads to it on its own site. `ru/…` is always theirs; another address only while it is free.
+export function movedPages(
+  pages: Neighbours,
+  taken: Set<string>,
+  former: Map<string, string>,
+): Map<string, string> {
+  const moved = new Map<string, string>()
+  for (const [slug, frontmatter] of pages) {
+    moved.set(`ru/${slug}`, slug)
+    for (const old of [slug, `en/${slug}`, ...[frontmatter.formerly ?? []].flat()]) {
+      if (typeof old === "string" && !taken.has(old) && !former.has(old)) moved.set(old, slug)
+    }
+    for (const tag of tagPages(frontmatter)) if (!taken.has(tag)) moved.set(tag, tag)
+  }
+  return moved
+}
+
+const tagPages = (frontmatter: Record<string, unknown>) =>
+  [frontmatter.tags ?? []].flat().map((tag) => `tags/${slugTag(String(tag))}`)
+
 export const FormerAddresses: QuartzEmitterPlugin = () => ({
   name: "FormerAddresses",
   async *emit(ctx) {
     const pages = publishedPages(ctx)
     const base = `https://${ctx.cfg.configuration.baseUrl}`
-    for (const [old, slug] of formerPages(pages, publishedSlugs(ctx))) {
-      const named = pages.get(slug) ?? {}
+    const published = publishedSlugs(ctx)
+    const others = neighbours(ctx)
+    const former = formerPages(pages, published)
+    const taken = new Set([...published, ...[...pages.values()].flatMap(tagPages)])
+    const moved =
+      SITE_LANGUAGE === "en" ? movedPages(others, taken, former) : new Map<string, string>()
+    for (const old of new Set([...former.keys(), ...moved.keys()])) {
+      const away = moved.get(old)
+      const slug = away ?? former.get(old)!
+      const named = (away ? others : pages).get(slug) ?? {}
       const title = String([named.title ?? named.aliases ?? ""].flat()[0]).replace(
         /[&<>]/g,
         (mark) => `&#${mark.charCodeAt(0)};`,
       )
+      const canonical = away ? neighbourUrl(slug) : `${base}/${slug.replace(/(^|\/)index$/, "$1")}`
+      const to = away ? canonical : resolveRelative(old as FullSlug, slug as FullSlug)
       yield write({
         ctx,
         slug: old as FullSlug,
         ext: ".html",
         content: `<!DOCTYPE html>
-<html lang="${languageOf(slug)}"><head><meta charset="utf-8"><title>${title}</title>
-<link rel="canonical" href="${base}/${slug.replace(/(^|\/)index$/, "$1")}"><meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="0; url=${resolveRelative(old as FullSlug, slug as FullSlug)}"></head></html>
+<html lang="${away ? OTHER_LANGUAGE : languageOf(slug)}"><head><meta charset="utf-8"><title>${title}</title>
+<link rel="canonical" href="${canonical}"><meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url=${to}"></head></html>
 `,
       }) as Promise<FilePath>
     }
   },
 })
-
-const TOGGLE = {
-  label: "RU",
-  name: "Russian texts",
-  note: "Some texts here are written in Russian. They stay out of the lists until you turn them on.",
-}
-
-// The site is English; the texts written in Russian are listed only for a reader who asks,
-// as on linusakesson.net. One option at the top right, filled while Russian is shown.
-export const RussianToggle = (() => {
-  const Toggle: QuartzComponent = ({ ctx }) => {
-    const own = siteText(ctx.argv.directory, "en", "russian")
-    return (
-      <nav class="language-switch" aria-label="Languages">
-        <span class="language-option">
-          <button type="button" class="russian-toggle" aria-pressed="false" lang="en">
-            {TOGGLE.label}
-          </button>
-          <span class="language-note" role="tooltip" lang="en">
-            <strong>{TOGGLE.name}</strong>
-            <span>{own ? plainText(own) : TOGGLE.note}</span>
-          </span>
-        </span>
-      </nav>
-    )
-  }
-
-  Toggle.beforeDOMLoaded = headScript
-  Toggle.afterDOMLoaded = script
-  Toggle.css = `
-.language-switch {
-  display: flex;
-  gap: 0.25rem;
-  justify-content: flex-end;
-  font-size: 0.85rem;
-  font-family: var(--headerFont);
-}
-.language-option {
-  position: relative;
-}
-.language-option > :first-child {
-  padding: 0.1rem 0.45rem;
-  border-radius: 4px;
-  text-decoration: none;
-}
-.language-switch .active {
-  color: var(--light);
-  background: var(--secondary);
-}
-.language-switch a {
-  color: var(--darkgray);
-  background: transparent;
-}
-.language-switch a:hover {
-  color: var(--secondary);
-}
-.language-switch a.missing {
-  opacity: 0.5;
-}
-.language-note {
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  right: 0;
-  z-index: 10;
-  width: max-content;
-  max-width: min(24rem, 80vw);
-  padding: 0.6rem 0.8rem;
-  border: 1px solid var(--lightgray);
-  border-radius: 6px;
-  background: var(--light);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-  color: var(--darkgray);
-  font-family: var(--bodyFont);
-  font-size: 0.85rem;
-  line-height: 1.5;
-  text-align: left;
-  white-space: normal;
-  /* Out of layout until shown: a hidden note is still laid out, so an English page would fetch the
-     Cyrillic Literata for its Russian note on every load. */
-  display: none;
-  opacity: 0;
-  transition:
-    opacity 0.12s ease,
-    display 0.12s allow-discrete;
-}
-.language-note strong {
-  display: block;
-  color: var(--dark);
-}
-.language-note strong + span {
-  display: block;
-  margin-top: 0.3rem;
-}
-/* Touch screens have no hover: a tap switches the language, and a sticky note would cover the page. */
-@media (hover: hover) {
-  .language-option:hover .language-note {
-    display: block;
-    opacity: 1;
-    transition-delay: 0.15s;
-  }
-}
-/* Keyboard focus only: a tap also focuses the link and would pin the note open. */
-.language-option:has(:focus-visible) .language-note {
-  display: block;
-  opacity: 1;
-}
-@starting-style {
-  .language-option .language-note {
-    opacity: 0;
-  }
-}
-
-.russian-toggle {
-  border: 0;
-  font: inherit;
-  color: var(--darkgray);
-  background: transparent;
-  cursor: pointer;
-}
-.russian-toggle:hover {
-  color: var(--secondary);
-}
-.russian-toggle[aria-pressed="true"] {
-  color: var(--light);
-  background: var(--secondary);
-}
-/* A Russian text in a list: out of the page until the reader turns Russian on. */
-html:not([data-russian]) [data-text-lang="ru"] {
-  display: none;
-}
-/* A year of the stream that holds nothing else goes with them. */
-html:not([data-russian]) .stream-list:not(:has(> li:not([data-text-lang="ru"]))),
-html:not([data-russian]) .stream-year:has(+ .stream-list:not(:has(> li:not([data-text-lang="ru"])))) {
-  display: none;
-}
-/* The stream says that Russian texts are hidden only while they are. */
-html[data-russian] .stream-russian {
-  display: none;
-}
-`
-  return Toggle
-}) satisfies QuartzComponentConstructor

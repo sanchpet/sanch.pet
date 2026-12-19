@@ -6,6 +6,8 @@ import { RING, ringOf } from "./radar"
 import { day } from "./radar-layout"
 import { textDates } from "./stream-events"
 import { publishedSlugs } from "./garden"
+import { OTHER_LANGUAGE } from "./languages"
+import { counterpart, neighbourUrl, neighbours } from "./neighbour"
 import { translationMark, translationMarkCss } from "./translation-mark"
 import { showsLastChange } from "./last-change"
 import { writingLabel, writingMinutes } from "./writing-time"
@@ -27,6 +29,8 @@ const LABELS = {
     ring: "На радаре",
     since: "С",
     repo: "Репозиторий",
+    also: "Есть и на",
+    other: "английском",
   },
   en: {
     tags: "Tags",
@@ -44,6 +48,8 @@ const LABELS = {
     ring: "On the radar",
     since: "Since",
     repo: "Repository",
+    also: "Also in",
+    other: "Russian",
   },
 }
 // A course is taken, not read: its statuses get their own words.
@@ -121,12 +127,16 @@ export const NoteHeader = (() => {
     // because writing it was not.
     const written = released ? writingMinutes(fm.timeEntries) : 0
     const slug = fileData.slug as FullSlug
+    const others = neighbours(ctx)
+    const twin = released ? counterpart(slug, fm.original, publishedSlugs(ctx), others) : undefined
+    const twinUrl = twin && neighbourUrl(twin)
     const translated = translationMark(
       slug,
       fm.translation,
       fm.original,
       ctx.argv.directory,
       publishedSlugs(ctx),
+      twinUrl,
     )
 
     return (
@@ -190,6 +200,16 @@ export const NoteHeader = (() => {
             <div>
               <dt>{l.writing}</dt>
               <dd>{writingLabel(written, lang)}</dd>
+            </div>
+          )}
+          {twinUrl && !translated && (
+            <div>
+              <dt>{l.also}</dt>
+              <dd>
+                <a class="external" href={twinUrl} hreflang={OTHER_LANGUAGE}>
+                  {l.other}
+                </a>
+              </dd>
             </div>
           )}
         </dl>
