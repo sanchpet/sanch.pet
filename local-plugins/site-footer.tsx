@@ -12,12 +12,13 @@ const COLOPHON: Record<Language, string> = {
 // The way to the other site, named in the language of this one.
 const OTHER: Record<Language, string> = { ru: "in English", en: "in Russian" }
 const GITHUB = "https://github.com/sanchpet"
+const BLUESKY = "https://bsky.app/profile/sanch.pet"
 // The texts' licence; the engine's code is MIT, in its own repository.
 const LICENCE = (lang: Language) => `https://creativecommons.org/licenses/by/4.0/deed.${lang}`
 
 // The last line under every page, written in the margin like the labels of blocks: the
-// colophon in the page's language once it is out, the owner's GitHub, the feed, the texts'
-// licence and the other site.
+// colophon in the page's language once it is out, the owner's GitHub and Bluesky, the feed,
+// the texts' licence and the other site.
 export const SiteFooter = (() => {
   const Footer: QuartzComponent = ({ fileData, ctx }) => {
     const slug = fileData.slug as FullSlug
@@ -34,6 +35,9 @@ export const SiteFooter = (() => {
         )}
         <a class="external" href={GITHUB} rel="me">
           github
+        </a>
+        <a class="external" href={BLUESKY} rel="me">
+          bluesky
         </a>
         <a href={`/${feedSlug(lang)}.xml`} type="application/atom+xml" data-router-ignore>
           rss
