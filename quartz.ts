@@ -24,7 +24,7 @@ import { SiteFooter } from "./local-plugins/site-footer"
 import { DashToc } from "./local-plugins/dash-toc"
 import { MarginToc } from "./local-plugins/margin-toc"
 import { DrawnCursor } from "./local-plugins/cursor"
-import { CoverImage, NoteCover } from "./local-plugins/cover"
+import { CoverImage, NoteCover, OpeningCover } from "./local-plugins/cover"
 import { Series, SeriesLinks } from "./local-plugins/series"
 import { PublicationFeed } from "./local-plugins/feed"
 import { BookcaseScript } from "./local-plugins/bookcase"
@@ -60,6 +60,7 @@ config.plugins.transformers.push(
   FiledCardDates(),
   ParagraphPerLine(),
   InlineDrawings(),
+  OpeningCover(),
   PictureFloat(),
   PrintFrame(),
   DropCap(),

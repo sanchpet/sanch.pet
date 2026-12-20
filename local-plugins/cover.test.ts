@@ -3,7 +3,15 @@ import test, { describe } from "node:test"
 import { h } from "preact"
 import { render } from "preact-render-to-string"
 import type { QuartzComponentProps } from "../quartz/components/types"
-import { coverCopyPath, coverImage, coverOf, copySize, NoteCover } from "./cover"
+import type { Root } from "mdast"
+import {
+  coverCopyPath,
+  coverImage,
+  coverOf,
+  copySize,
+  NoteCover,
+  takeOpeningPicture,
+} from "./cover"
 import { thumbPath } from "./thumbs"
 
 describe("cover copies", () => {
@@ -64,5 +72,35 @@ describe("cover copies", () => {
     })
     assert.match(sized, /style="--cover-ratio: 0\.8"/)
     assert.doesNotMatch(page({ slug: "ru/posts/a", cover: "media/a.jpg" }), /--cover-ratio/)
+  })
+})
+
+describe("takeOpeningPicture", () => {
+  const files = ["posts/a.md", "media/My photo.jpg", "media/b.svg"]
+  const picture = (url: string, alt = "") => ({
+    type: "paragraph",
+    children: [{ type: "image", url, alt: "", data: { hProperties: { alt, width: "auto" } } }],
+  })
+  const text = { type: "paragraph", children: [{ type: "text", value: "It began in spring." }] }
+  const tree = (...children: object[]) => ({ type: "root", children }) as unknown as Root
+
+  test("the picture that opens a text leaves it and is named by its file", () => {
+    const t = tree(picture("my-photo.jpg"), text)
+    assert.strictEqual(takeOpeningPicture(t, files), "My photo.jpg")
+    assert.deepStrictEqual(t, tree(text))
+  })
+
+  test("any other picture stays in the text", () => {
+    for (const blocks of [
+      [text, picture("my-photo.jpg")],
+      [picture("my-photo.jpg", "Tbilisi in snow"), text],
+      [picture("my-photo.jpg", "right"), text],
+      [picture("b.svg"), text],
+      [picture("missing.jpg"), text],
+    ]) {
+      const t = tree(...blocks)
+      assert.strictEqual(takeOpeningPicture(t, files), undefined)
+      assert.deepStrictEqual(t, tree(...blocks))
+    }
   })
 })
