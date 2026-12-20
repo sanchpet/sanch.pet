@@ -213,7 +213,7 @@ The Atom feed of each site (`/feed.xml`; the Russian one also stays at `sanch.pe
 
 ### The other language
 
-Two sites share this design: sanch.pet in English and ru.sanch.pet, a small one for what is written in Russian, without the library, the radar and the races. Neither shows the other's texts in its lists. The way across is the last link of the footer, written in Latin letters on both ("in Russian", "in English"). A text that exists in both languages links to its pair in the header fields, "Also in: Russian" / «Есть и на: английском»; a text marked as a translation links to its original in the mark instead. A link that leaves for the other site looks like any external link.
+Two sites share this design: sanch.pet in English and ru.sanch.pet, a small one for what is written in Russian, without the library, the radar and the races. Neither shows the other's texts in its lists. The way across is the last link of the footer, the other site's language code ("ru", "en"). A text that exists in both languages links to its pair in the header fields, "Also in: Russian" / «Есть и на: английском»; a text marked as a translation links to its original in the mark instead. A link that leaves for the other site looks like any external link.
 
 ### Held line
 

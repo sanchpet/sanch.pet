@@ -9,8 +9,6 @@ const COLOPHON: Record<Language, string> = {
   ru: "колофон",
   en: "colophon",
 }
-// The way to the other site, named in the language of this one.
-const OTHER: Record<Language, string> = { ru: "in English", en: "in Russian" }
 const GITHUB = "https://github.com/sanchpet"
 const BLUESKY = "https://bsky.app/profile/sanch.pet"
 // The texts' licence; the engine's code is MIT, in its own repository.
@@ -47,7 +45,7 @@ export const SiteFooter = (() => {
         </a>
         {neighbours(ctx).has("index") && (
           <a class="external" href={`https://${HOSTS[OTHER_LANGUAGE]}/`} hreflang={OTHER_LANGUAGE}>
-            {OTHER[lang]}
+            {OTHER_LANGUAGE}
           </a>
         )}
       </p>
