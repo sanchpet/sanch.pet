@@ -11,12 +11,13 @@ const COLOPHON: Record<Language, string> = {
 }
 const GITHUB = "https://github.com/sanchpet"
 const BLUESKY = "https://bsky.app/profile/sanch.pet"
+const ORCID = "https://orcid.org/0009-0005-9249-4814"
 // The texts' licence; the engine's code is MIT, in its own repository.
 const LICENCE = (lang: Language) => `https://creativecommons.org/licenses/by/4.0/deed.${lang}`
 
 // The last line under every page, written in the margin like the labels of blocks: the
-// colophon in the page's language once it is out, the owner's GitHub and Bluesky, the feed,
-// the texts' licence and the other site.
+// colophon in the page's language once it is out, the owner's GitHub, Bluesky and ORCID,
+// the feed, the texts' licence and the other site.
 export const SiteFooter = (() => {
   const Footer: QuartzComponent = ({ fileData, ctx }) => {
     const slug = fileData.slug as FullSlug
@@ -36,6 +37,9 @@ export const SiteFooter = (() => {
         </a>
         <a class="external" href={BLUESKY} rel="me">
           bluesky
+        </a>
+        <a class="external" href={ORCID} rel="me">
+          orcid
         </a>
         <a href={`/${feedSlug(lang)}.xml`} type="application/atom+xml" data-router-ignore>
           rss

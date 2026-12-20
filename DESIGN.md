@@ -205,7 +205,7 @@ The strokes say where the reader is, not what the text holds. So at the top of s
 
 ### Site footer
 
-The last line under every page, in the column, written in Caveat at label size and `gray`: the colophon (only once it is published, and not on the colophon itself), the owner's GitHub and Bluesky, the site's feed ("rss"), the texts' licence, CC BY 4.0, in the page's language, and the site in the other language. No rule above it and no plate behind the links; a link turns the hover colour under the pointer.
+The last line under every page, in the column, written in Caveat at label size and `gray`: the colophon (only once it is published, and not on the colophon itself), the owner's GitHub, Bluesky and ORCID, the site's feed ("rss"), the texts' licence, CC BY 4.0, in the page's language, and the site in the other language. No rule above it and no plate behind the links; a link turns the hover colour under the pointer.
 
 ### Feed
 
