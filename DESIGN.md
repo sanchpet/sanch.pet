@@ -263,7 +263,7 @@ A sketch drawn by hand on a tablet (`.garden-sketch`) comes in the same way, wit
 
 ### Post cover
 
-A dated post may carry a cover image. The build prints it in black and white with grain, like every raster picture of a text (Layout); `cover-color: true` keeps it in colour.
+A post or an evergreen note may carry a cover image: the one its `cover` property names or, without it, the picture that opens the text. An opening picture with a caption or `|right` stays in the text. The build prints it in black and white with grain, like every raster picture of a text (Layout); `cover-color: true` keeps it in colour.
 
 ### Bookcase
 

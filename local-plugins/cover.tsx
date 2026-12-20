@@ -1,4 +1,5 @@
 import path from "node:path"
+import type { Image, Root } from "mdast"
 import sharp from "sharp"
 import type { QuartzComponent, QuartzComponentConstructor } from "../quartz/components/types"
 import type { QuartzTransformerPlugin } from "../quartz/plugins/types"
@@ -59,6 +60,43 @@ export function coverImage(
   const copy = coverCopyOf(data)
   return copy ? { src: copy.path, width: copy.width, height: copy.height } : { src: cover }
 }
+
+// A picture that opens a text is its cover, without a `cover` property. One with a caption, or
+// with `right`, was placed in the text on purpose and stays there.
+const OPENED_BY_COVER = new Set(["post", "evergreen"])
+const RASTER = /\.(png|jpe?g|webp)$/i
+
+export function takeOpeningPicture(tree: Root, files: string[]): string | undefined {
+  const at = tree.children.findIndex((node) => node.type !== "yaml")
+  const block = tree.children[at]
+  if (block?.type !== "paragraph" || block.children.length !== 1) return undefined
+  const picture = block.children[0] as Image
+  if (picture.type !== "image" || !RASTER.test(picture.url)) return undefined
+  const props = (picture.data as { hProperties?: { alt?: string } } | undefined)?.hProperties
+  if (picture.alt || props?.alt) return undefined
+
+  // An embed's address has been slugified by now; the cover goes by the file's own name.
+  const name = path.posix.basename(picture.url)
+  const file = files.find((fp) => path.posix.basename(slugifyFilePath(fp as FilePath)) === name)
+  if (!file) return undefined
+  tree.children.splice(at, 1)
+  return path.posix.basename(file)
+}
+
+// Before DropCap, which looks for the first paragraph, and CoverImage, which reads the property.
+export const OpeningCover: QuartzTransformerPlugin = () => ({
+  name: "OpeningCover",
+  markdownPlugins(ctx) {
+    return [
+      () => (tree: Root, file) => {
+        const fm = file.data.frontmatter as Record<string, unknown> | undefined
+        if (!fm || fm.cover || !OPENED_BY_COVER.has(fm.type as string)) return
+        const name = takeOpeningPicture(tree, ctx.allFiles)
+        if (name) fm.cover = `[[${name}]]`
+      },
+    ]
+  },
+})
 
 export const CoverImage: QuartzTransformerPlugin = () => ({
   name: "CoverImage",
