@@ -179,6 +179,7 @@ plugins:
     options:
       localGraph:
         opacityScale: 0.5
+        depth: 2
       globalGraph:
         opacityScale: 0.6
     layout:
