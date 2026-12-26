@@ -52,7 +52,7 @@ function mount(root: HTMLElement) {
     const [bx, by, bw, bh] = (box ?? "").split(",").map(Number)
     if (![bx, by, bw, bh].every(Number.isFinite)) return
     // The section buttons lie over the foot of the stage.
-    const [pad, foot] = [32, root.querySelector(".bookcase-sections") ? 44 : 0]
+    const [pad, foot] = [20, root.querySelector(".bookcase-sections") ? 44 : 0]
     const [w, h] = [stage.clientWidth, stage.clientHeight - foot]
     const k = Math.min((w - pad * 2) / bw, (h - pad * 2) / bh, 2.4)
     camera.k = k
