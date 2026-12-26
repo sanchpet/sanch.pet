@@ -101,6 +101,7 @@ export const UI = {
     fit: "Весь шкаф",
     full: "На весь экран",
     sections: "Разделы",
+    hint: "тяните, чтобы двигать · клик выдвигает книгу · ⌘/ctrl + колесо — масштаб",
     list: "Список книг",
     filter: "искать…",
     none: "ничего не нашлось",
@@ -116,6 +117,7 @@ export const UI = {
     fit: "Whole bookcase",
     full: "Full screen",
     sections: "Sections",
+    hint: "drag to move · click a book to pull it out · ⌘/ctrl + scroll to zoom",
     list: "List of books",
     filter: "search…",
     none: "nothing found",
@@ -810,6 +812,7 @@ viewRegistry.register({
                   {ui.stand} <small>{stacks.flat().length}</small>
                 </button>
               )}
+              <p class="bookcase-hint">{ui.hint}</p>
             </div>
           )}
           <aside class="bookcase-panel" hidden aria-live="polite" />
@@ -1085,6 +1088,25 @@ article:has(.bookcase) + .page-listing {
   bottom: 0.6rem;
   right: 0.6rem;
   flex-wrap: wrap;
+}
+/* What the mouse does here, for a reader with a mouse and a live case: at the right of the
+   section buttons' line, or on a line of its own where they leave no room. */
+.bookcase-hint {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .bookcase.is-live .bookcase-hint {
+    display: block;
+    align-self: center;
+    margin: 0 0.3rem 0 auto;
+    font-family: "Caveat", cursive;
+    font-size: 1.15rem;
+    line-height: 1.2;
+    color: var(--gray);
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
 }
 .bookcase button {
   min-width: 2rem;
