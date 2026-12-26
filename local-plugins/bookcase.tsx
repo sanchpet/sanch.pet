@@ -93,6 +93,7 @@ export const UI = {
   ru: {
     all: "все",
     stand: "тумбочка",
+    now: "читаю сейчас",
     open: "Заметки по книге",
     turn: "можно повертеть",
     close: "Вернуть на полку",
@@ -109,6 +110,7 @@ export const UI = {
   en: {
     all: "all",
     stand: "nightstand",
+    now: "reading now",
     open: "Notes on the book",
     turn: "drag to turn",
     close: "Put it back",
@@ -715,9 +717,14 @@ viewRegistry.register({
     const tabs = groups.filter((g) => g.label).length > 1 || stacks.length > 0
     // The same books as a plain list beside the case: every title is readable there, which a
     // spine in the drawing is not.
+    // What is being read comes first, then the shelves with the day each book was finished,
+    // then what has not been begun.
+    const stacked = stacks.flat().map(({ item, path }) => ({ item, path }))
+    const reading = stacked.filter((b) => statusOf(b.item) === "in-progress")
     const listed = [
-      ...groups.map((group) => ({ label: group.label, books: group.books })),
-      { label: ui.stand, books: stacks.flat().map(({ item, path }) => ({ item, path })) },
+      { label: ui.now, books: reading, now: true },
+      ...groups.map((group) => ({ label: group.label, books: group.books, now: false })),
+      { label: STATUS[lang].later, books: stacked.filter((b) => !reading.includes(b)), now: false },
     ].filter((group) => group.books.length > 0)
 
     return (
@@ -745,13 +752,16 @@ viewRegistry.register({
                 {group.books.map(({ item, path }) => {
                   const b = describe(item, path)
                   const href = resolveRelative(from, b.entry.slug as FullSlug)
-                  const added = dayOf(b.entry.properties.created)
+                  const finished = dayOf(b.entry.properties.finished)
                   return (
                     <li data-book={href}>
                       <a class="internal" href={href}>
                         {b.title}
+                        {group.now && <span class="bookcase-now" title={ui.now} />}
                       </a>
-                      {added && <time datetime={added}>{formatDay(added, lang, "short")}</time>}
+                      {finished && (
+                        <time datetime={finished}>{formatDay(finished, lang, "short")}</time>
+                      )}
                       {b.author && <small>{b.author}</small>}
                     </li>
                   )
@@ -956,6 +966,16 @@ article:has(.bookcase) + .page-listing {
 }
 .bookcase-list li.is-current a {
   color: var(--secondary) !important;
+}
+/* The marker's yellow of the price tag: the book that is open now. */
+.bookcase-now {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: 0.45em;
+  border-radius: 50%;
+  background: ${WRAP.tag};
+  vertical-align: 0.12em;
 }
 .bookcase-list time {
   font-size: 0.75rem;
