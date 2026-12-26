@@ -859,6 +859,18 @@ article:has(.bookcase) + .page-listing {
   #quartz-body:has(> .sidebar.right:empty) .bookcase:not(.is-full) {
     margin-right: calc(2rem - 325px);
   }
+  /* The case is the page, so the frame above it is kept short: less air over the header, and the
+     view tabs stand at the right of the title's line instead of under it. */
+  #quartz-body:has(.bookcase) .page-header {
+    margin-top: 1.5rem;
+  }
+  .bases-page:has(.bookcase) > .bases-view-tabs {
+    justify-content: flex-end;
+    margin-top: -2.8rem;
+  }
+  .bookcase {
+    margin-top: 0.75rem;
+  }
 }
 .bookcase-filter {
   position: sticky;
