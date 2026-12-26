@@ -847,7 +847,7 @@ article:has(.bookcase) + .page-listing {
     top: 0;
     right: calc(100% + 1.75rem);
     width: 17rem;
-    max-height: min(84vh, 760px);
+    max-height: var(--tall, min(84vh, 760px));
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -968,7 +968,7 @@ article:has(.bookcase) + .page-listing {
 }
 .bookcase.is-live .bookcase-stage {
   overflow: hidden;
-  height: min(84vh, 760px);
+  height: var(--tall, min(84vh, 760px));
   touch-action: pan-y;
   cursor: grab;
 }
