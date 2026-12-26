@@ -649,24 +649,30 @@ viewRegistry.register({
       ])
     }
 
+    // A shelf's name hangs from the board above it, at the right end: the headroom over the
+    // books is free there (a quarter of a book's height), so the plate covers none of them.
     const tag = (shelf: (typeof layout.shelves)[number]) => {
       if (!shelf.label) return null
       const rnd = seeded(hashPath(shelf.label))
-      const x = bayX(Math.floor(shelf.index / rows)) + 8
-      const z = floor(shelf.index) - CASE.board
-      const w = inkWidth(shelf.label, 16) + 14
+      // The estimate runs short for Caveat; the text is then set to exactly this length.
+      const ink = inkWidth(shelf.label, 24) * 1.08
+      const w = ink + 22
+      const x = bayX(Math.floor(shelf.index / rows)) + inner - 10 - w
+      const z = floor(shelf.index) + layout.pitch - CASE.board
       const plate: Point[] = [
-        project(x, -1, z + 2),
-        project(x + w, -1, z + 2),
-        project(x + w, -1, z - 20),
-        project(x, -1, z - 20),
+        project(x, -1, z + 4),
+        project(x + w, -1, z + 4),
+        project(x + w, -1, z - 30),
+        project(x, -1, z - 30),
       ]
       return (
         <g>
           <Face d={outline(rnd, plate, 0.4)} fill={PAPER} stroke={PENCIL} width={1} />
           <text
             class="bookcase-tag"
-            transform={`matrix(${[...AXIS_X, 0, 1, ...project(x + 7, -1, z - 9)].map(f).join(" ")})`}
+            textLength={f(ink)}
+            lengthAdjust="spacingAndGlyphs"
+            transform={`matrix(${[...AXIS_X, 0, 1, ...project(x + 11, -1, z - 20)].map(f).join(" ")})`}
           >
             {shelf.label}
           </text>
@@ -1036,7 +1042,7 @@ article:has(.bookcase) + .page-listing {
   text-anchor: end;
 }
 .bookcase-scene .bookcase-tag {
-  font-size: 16px;
+  font-size: 24px;
   font-weight: 700;
   fill: var(--darkgray);
 }
@@ -1098,7 +1104,11 @@ article:has(.bookcase) + .page-listing {
   .bookcase.is-live .bookcase-hint {
     display: block;
     align-self: center;
-    margin: 0 0.3rem 0 auto;
+    margin: 0 0 0 auto;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    /* The case may be dragged under the line. */
+    background: color-mix(in srgb, var(--light) 80%, transparent);
     font-family: "Caveat", cursive;
     font-size: 1.15rem;
     line-height: 1.2;
