@@ -859,6 +859,11 @@ article:has(.bookcase) + .page-listing {
   #quartz-body:has(> .sidebar.right:empty) .bookcase:not(.is-full) {
     margin-right: calc(2rem - 325px);
   }
+  /* That column is still a box as tall as the window, over the stage: it must not take the
+     clicks meant for the camera buttons. */
+  #quartz-body:has(.bookcase) > .sidebar.right:empty {
+    pointer-events: none;
+  }
   /* The case is the page, so the frame above it is kept short: less air over the header, and the
      view tabs stand at the right of the title's line instead of under it. */
   #quartz-body:has(.bookcase) .page-header {
