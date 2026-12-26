@@ -117,7 +117,8 @@ function mount(root: HTMLElement) {
 
   const drop = () => {
     if (!picked) return
-    const out = lift.firstElementChild
+    // The last one: a book put back a moment ago may still be on its way in.
+    const out = lift.lastElementChild
     const book = picked
     picked = null
     mark(null)
@@ -126,7 +127,8 @@ function mount(root: HTMLElement) {
     out.classList.remove("is-pulled", "is-near")
     const done = () => {
       out.remove()
-      book.classList.remove("is-out")
+      // Unless it was pulled again meanwhile: then its new copy stands in for it.
+      if (picked !== book) book.classList.remove("is-out")
     }
     out.addEventListener("transitionend", done, { once: true })
     setTimeout(done, 400)
@@ -295,8 +297,8 @@ function mount(root: HTMLElement) {
 
   const pick = (book: SVGAElement) => {
     if (picked === book) return
+    // The book put back slides in while this one slides out.
     drop()
-    lift.replaceChildren()
     picked = book
     dressRow(book)
     const out = document.createElementNS(SVG, "g")
