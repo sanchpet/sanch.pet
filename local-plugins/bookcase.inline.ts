@@ -66,18 +66,28 @@ function mount(root: HTMLElement) {
     fitted = aim(scene.dataset.fit, glide) ?? 1
   }
 
-  // The opening view: the case across the stage where the shelf tags still read, from the top
-  // shelf down.
+  // On a wide screen the stage ends where the window does: the case is seen without scrolling.
+  const wide = window.matchMedia("(min-width: 1201px)")
+  const fill = () => {
+    const top = stage.getBoundingClientRect().top + window.scrollY
+    const tall = Math.max(440, window.innerHeight - top - 16)
+    if (wide.matches && !root.classList.contains("is-full")) {
+      root.style.setProperty("--tall", `${tall}px`)
+    } else root.style.removeProperty("--tall")
+  }
+
+  // The opening view: the whole scene. A phone would shrink it past reading, so there it is the
+  // top of the case, as wide as the shelf tags still read.
   const home = () => {
+    fill()
     fit(false)
-    // With nothing on the shelves yet, the nightstand is the whole story.
-    if (scene.dataset.opening === "whole") return
+    const w = stage.clientWidth
+    if (scene.dataset.opening === "whole" || w >= 600) return
     const [bx, by, bw] = (scene.dataset.fit ?? "").split(",").map(Number)
     const pad = 28
-    const w = stage.clientWidth
     const k = Math.max(fitted, Math.min(1.25, Math.max(0.55, (w - pad * 2) / bw)))
     camera.k = k
-    camera.x = (bw * k <= w - pad * 2 ? (w - bw * k) / 2 : pad) - (bx - origin.x) * k
+    camera.x = pad - (bx - origin.x) * k
     camera.y = pad - (by - origin.y) * k
     apply()
   }
@@ -488,8 +498,8 @@ function mount(root: HTMLElement) {
     if (book && book.matches(":focus-visible")) pick(book)
   })
 
-  // Over the case the wheel moves the case, sideways with shift; with ctrl or a pinch on a
-  // trackpad it zooms. Once the scene's edge is in view the wheel goes back to the page.
+  // The wheel moves a case that is larger than the stage, sideways with shift; one that fits, or
+  // has its edge in view, leaves the wheel to the page. With ctrl or a pinch it zooms.
   on(
     stage,
     "wheel",
@@ -506,8 +516,8 @@ function mount(root: HTMLElement) {
       const [dx, dy] =
         event.shiftKey && !event.deltaX ? [event.deltaY, 0] : [event.deltaX, event.deltaY]
       const scroll = (at: number, by: number, room: number) => {
-        const [low, high] = [Math.min(0, room, at), Math.max(0, room, at)]
-        return Math.min(high, Math.max(low, at - by))
+        if (room >= 0) return at
+        return Math.min(Math.max(0, at), Math.max(Math.min(room, at), at - by))
       }
       const x = scroll(camera.x, dx, stage.clientWidth - width * camera.k)
       const y = scroll(camera.y, dy, stage.clientHeight - height * camera.k)
@@ -532,6 +542,8 @@ function mount(root: HTMLElement) {
 
   const resized = new ResizeObserver(() => home())
   resized.observe(stage)
+  // A phone resizes its window as the address bar comes and goes; only the wide stage follows.
+  on(window, "resize", () => wide.matches && home())
   cleanups.push(() => resized.disconnect())
   cleanups.push(() => (document.documentElement.style.overflow = ""))
   home()

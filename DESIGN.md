@@ -267,7 +267,7 @@ A post or an evergreen note may carry a cover image: the one its `cover` propert
 
 ### Bookcase
 
-The library as one case in pencil with books in marker. Read books stand on the shelves, a shelf run per group. Books not yet begun lie in stacks on nightstands beside the case, still in their paper band; the ones being read lie on top. A book can be pulled out to show its card. A book whose card is not yet translated stands on the other language's shelf among its translated neighbours, under their name for the section.
+The library as one case in pencil with books in marker. Read books stand on the shelves, a shelf run per group. Books not yet begun lie in stacks on nightstands beside the case, still in their paper band; the ones being read lie on top. A book can be pulled out to show its card. The page opens on the whole scene, case and nightstands, and above 1200px the stage ends at the window's foot, so nothing of it waits below the fold; on a phone it opens on the top of the case instead, where the whole would be too small to read. A book whose card is not yet translated stands on the other language's shelf among its translated neighbours, under their name for the section.
 
 ### Radar
 
