@@ -853,6 +853,13 @@ article:has(.bookcase) + .page-listing {
     scrollbar-width: thin;
   }
 }
+/* The right column (320px and the grid's 5px gap) is empty on the catalogue: the case takes it,
+   short of the window's edge. At exactly 1200px the page is still one column. */
+@media (min-width: 1201px) {
+  #quartz-body:has(> .sidebar.right:empty) .bookcase:not(.is-full) {
+    margin-right: calc(2rem - 325px);
+  }
+}
 .bookcase-filter {
   position: sticky;
   top: 0;
@@ -987,6 +994,11 @@ article:has(.bookcase) + .page-listing {
 .bookcase-scene {
   display: block;
   transform-origin: 0 0;
+}
+/* A drag moves the case; it must not select the lettering it passes over. */
+.bookcase.is-live .bookcase-scene {
+  -webkit-user-select: none;
+  user-select: none;
 }
 .bookcase.is-gliding .bookcase-scene {
   transition: transform 0.35s ease;

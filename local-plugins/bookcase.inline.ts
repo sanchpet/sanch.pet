@@ -66,7 +66,8 @@ function mount(root: HTMLElement) {
     fitted = aim(scene.dataset.fit, glide) ?? 1
   }
 
-  // The opening view: close enough to read the shelf tags, from the top shelf down.
+  // The opening view: the case across the stage where the shelf tags still read, from the top
+  // shelf down.
   const home = () => {
     fit(false)
     // With nothing on the shelves yet, the nightstand is the whole story.
@@ -74,7 +75,7 @@ function mount(root: HTMLElement) {
     const [bx, by, bw] = (scene.dataset.fit ?? "").split(",").map(Number)
     const pad = 28
     const w = stage.clientWidth
-    const k = Math.max(fitted, Math.min(1.25, Math.max(0.9, (w - pad * 2) / bw)))
+    const k = Math.max(fitted, Math.min(1.25, Math.max(0.55, (w - pad * 2) / bw)))
     camera.k = k
     camera.x = (bw * k <= w - pad * 2 ? (w - bw * k) / 2 : pad) - (bx - origin.x) * k
     camera.y = pad - (by - origin.y) * k
@@ -487,24 +488,34 @@ function mount(root: HTMLElement) {
     if (book && book.matches(":focus-visible")) pick(book)
   })
 
-  // A plain wheel belongs to the page; with ctrl or a pinch on a trackpad it zooms the case.
+  // Over the case the wheel moves the case, sideways with shift; with ctrl or a pinch on a
+  // trackpad it zooms. Once the scene's edge is in view the wheel goes back to the page.
   on(
     stage,
     "wheel",
     (event: WheelEvent) => {
-      const full = root.classList.contains("is-full")
       if ((event.target as Element).closest(".bookcase-panel")) return
-      if (!event.ctrlKey && !event.metaKey && !full) return
-      event.preventDefault()
       const box = stage.getBoundingClientRect()
       if (event.ctrlKey || event.metaKey) {
+        event.preventDefault()
         zoom(Math.exp(-event.deltaY * 0.01), event.clientX - box.left, event.clientY - box.top)
         root.classList.remove("is-gliding")
-      } else {
-        camera.x -= event.deltaX
-        camera.y -= event.deltaY
-        apply()
+        return
       }
+      // Not every browser turns a wheel held with shift into a sideways one.
+      const [dx, dy] =
+        event.shiftKey && !event.deltaX ? [event.deltaY, 0] : [event.deltaX, event.deltaY]
+      const scroll = (at: number, by: number, room: number) => {
+        const [low, high] = [Math.min(0, room, at), Math.max(0, room, at)]
+        return Math.min(high, Math.max(low, at - by))
+      }
+      const x = scroll(camera.x, dx, stage.clientWidth - width * camera.k)
+      const y = scroll(camera.y, dy, stage.clientHeight - height * camera.k)
+      if (x === camera.x && y === camera.y && !root.classList.contains("is-full")) return
+      event.preventDefault()
+      camera.x = x
+      camera.y = y
+      apply()
     },
     { passive: false },
   )

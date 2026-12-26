@@ -165,7 +165,7 @@ A single reading column. On a wide screen the left 320px column keeps the text c
 
 The fonts are set by the fonts plugin in `quartz.config.yaml`, not by the theme block. The garden's own CSS is emitted inside a cascade layer while the core's base rules are not, so an override of a base rule carries the important flag.
 
-A drawing takes the column's width. On a narrow screen it keeps a minimum width of 720px and scrolls sideways inside its own box, because shrunk further its labels cannot be read.
+A drawing takes the column's width; the bookcase, on a page whose right column is empty, takes that column too and stops 2rem short of its edge. On a narrow screen it keeps a minimum width of 720px and scrolls sideways inside its own box, because shrunk further its labels cannot be read.
 
 A picture stands in the column, centred, at the width the note gives it. One whose caption ends in `|right` (`![[picture|caption|right|220]]`) stands at the column's right instead, at most 45% of it and 20rem, and the text wraps it; a second-level heading after it starts below it (and only after it, so a heading beside the cover stays put). Below 600px it takes the column again. Obsidian reads the same marker through a snippet in the vault, so the note looks there as it will here.
 
