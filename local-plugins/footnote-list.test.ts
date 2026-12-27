@@ -58,3 +58,40 @@ describe("footnote list heading", () => {
     assert.deepStrictEqual(tree, before)
   })
 })
+
+describe("a note's text", () => {
+  const el = (tagName: string, properties: Element["properties"], children: Element["children"]) =>
+    ({ type: "element", tagName, properties, children }) satisfies Element
+
+  test("is one span in each paragraph, and the way back stays outside it", () => {
+    const back = el("a", { dataFootnoteBackref: "", ariaLabel: "Back to reference 1" }, [])
+    const link = el("a", { href: "https://example.org" }, [{ type: "text", value: "a paper" }])
+    const first = el("p", {}, [{ type: "text", value: "See " }, link, { type: "text", value: "." }])
+    const second = el("p", {}, [
+      { type: "text", value: "More." },
+      { type: "text", value: " " },
+      back,
+    ])
+    const note = el("li", { id: "user-content-fn-1" }, [
+      first,
+      { type: "text", value: "\n" },
+      second,
+    ])
+    const other = el("li", {}, [el("p", {}, [{ type: "text", value: "A list in the text." }])])
+    labelFootnotes({ type: "root", children: [el("ol", {}, [note]), el("ul", {}, [other])] }, "en")
+
+    const span = (children: Element["children"]) => el("span", { className: ["entry"] }, children)
+    assert.deepStrictEqual(first.children, [
+      span([{ type: "text", value: "See " }, link, { type: "text", value: "." }]),
+    ])
+    assert.deepStrictEqual(second.children, [
+      span([{ type: "text", value: "More." }]),
+      { type: "text", value: " " },
+      back,
+    ])
+    assert.deepStrictEqual(
+      other.children[0],
+      el("p", {}, [{ type: "text", value: "A list in the text." }]),
+    )
+  })
+})

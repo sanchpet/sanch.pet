@@ -37,7 +37,7 @@ function show(ref: HTMLAnchorElement) {
   if (!note) return
   hide()
   const body = (note.querySelector(":scope > .entry") ?? note).cloneNode(true) as HTMLElement
-  body.querySelectorAll("[data-footnote-backref]").forEach((el) => el.remove())
+  body.querySelectorAll("[data-footnote-backref], .arrival-back").forEach((el) => el.remove())
   tip = document.createElement("div")
   tip.className = "footnote-tooltip"
   tip.setAttribute("role", "tooltip")
