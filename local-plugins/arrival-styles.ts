@@ -35,9 +35,12 @@ ${LISTS} li.arrived .entry {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
-/* Out of the flow, in the margin left of the item's number, so the list does not move. */
+/* Out of the flow, in the margin left of the item's number, so the list does not move. That
+   margin lies under the left sidebar, a sticky layer (z-index 1) as tall as the screen, which
+   would take the pointer. */
 .arrival-back {
   position: absolute;
+  z-index: 2;
   top: calc((1lh - 1.4rem) / 2);
   right: calc(100% + 1.7rem);
   width: 1.4rem;

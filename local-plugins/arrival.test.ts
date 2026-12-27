@@ -1,4 +1,5 @@
 import assert from "node:assert"
+import { readFileSync } from "node:fs"
 import test, { describe } from "node:test"
 import { FROM_TEXT, backLabel, cameFromText, itemAt } from "./arrival"
 import { ARRIVAL_CSS } from "./arrival-styles"
@@ -49,6 +50,16 @@ describe("the way back to the text", () => {
     assert.strictEqual(backLabel("en"), "Back to the text")
     assert.strictEqual(backLabel("ru-RU"), "Назад к тексту")
     assert.strictEqual(backLabel(""), "Back to the text")
+  })
+
+  // The arrow stands in the left margin, which the sticky left sidebar covers: under it the
+  // arrow is drawn but the sidebar takes every click.
+  test("lies above the left sidebar, so the pointer reaches it", () => {
+    const base = readFileSync(new URL("../quartz/styles/base.scss", import.meta.url), "utf8")
+    const sidebar = /\.sidebar\.left \{\s*z-index: (\d+);/.exec(base)?.[1]
+    const arrow = /\.arrival-back \{[^}]*\bz-index: (\d+);/.exec(ARRIVAL_CSS)?.[1]
+    assert.ok(sidebar && arrow, "both layers name their place in the stack")
+    assert.ok(Number(arrow) > Number(sidebar), `arrow ${arrow}, sidebar ${sidebar}`)
   })
 
   test("is drawn in pencil and stays out of the list's flow", () => {
