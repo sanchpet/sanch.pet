@@ -23,6 +23,7 @@ import {
   ownLanguage,
   sectionNames,
   plain,
+  ranked,
   seeded,
   shelved,
   statusLabel,
@@ -247,7 +248,7 @@ viewRegistry.register({
   icon: "library",
   render: ({ entries, view, slug }) => {
     const lang: Language = languageOf(slug) ?? "ru"
-    const owned = ownLanguage(entries, lang)
+    const owned = ranked(ownLanguage(entries, lang))
     const groups = grouped(
       owned.filter(shelved),
       view.groupBy?.property,

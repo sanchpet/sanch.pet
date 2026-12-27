@@ -1,5 +1,6 @@
 import type { BasesEntry } from "@quartz-community/bases-page"
 import type { ShelfGroup } from "./geometry"
+import { dayOf } from "../feed-atom"
 import { languageOf, type Language } from "../languages"
 
 // What the shelves make of the base's entries, apart from drawing them.
@@ -53,8 +54,24 @@ export function sectionNames(
   return names
 }
 
-// Bases sorts the entries by the view's `sort`, so the shelves take their order from the
-// group value itself.
+// How many texts of the site name the card as a source; the build writes it into the card.
+export const writingsOf = (book: Shelved) =>
+  typeof book.entry.properties.writings === "number" ? book.entry.properties.writings : 0
+
+// The order of books wherever they stand together: the most written about first, then the
+// one finished last, then by author. A book without a day of finishing comes after the dated.
+export function ranked(books: Shelved[]): Shelved[] {
+  const finished = (book: Shelved) => dayOf(book.entry.properties.finished) ?? ""
+  const author = (book: Shelved) => plain(book.entry.properties.author)
+  return [...books].sort(
+    (a, b) =>
+      writingsOf(b) - writingsOf(a) ||
+      finished(b).localeCompare(finished(a)) ||
+      author(a).localeCompare(author(b)),
+  )
+}
+
+// The books come ranked, so the shelves take their order from the group value itself.
 export function grouped(
   books: Shelved[],
   property: string | undefined,

@@ -295,6 +295,10 @@ A post or an evergreen note may carry a cover image: the one its `cover` propert
 
 The library as one case in pencil with books in marker. Read books stand on the shelves, a shelf run per group. Books not yet begun lie in stacks on nightstands beside the case, still in their paper band; the ones being read lie on top. A book can be pulled out to show its card. The page opens on the whole scene, case and nightstands, and above 1200px the stage ends at the window's foot, so nothing of it waits below the fold, and the frame above it is kept short (1.5rem over the header in place of 6rem, the view tabs at the right of the title's line); on a phone it opens on the top of the case instead, where the whole would be too small to read. A book whose card is not yet translated stands on the other language's shelf among its translated neighbours, under their name for the section.
 
+Wherever books stand together they are ordered alike: the one with the most texts written on it first, then the one finished last, then by author.
+
+Left of the case, in the empty margin above 1200px, the same books stand as a list a reader can search. Its sections are what is being read, the shelves and what waits, each under a Caveat label (1.5rem, `gray`) with the number of its books at the right in small body figures; a label folds its section away and a search opens it again. A row is the title, the day the book was finished at the right, and under it the author and the year parted by a middle dot. A book being read carries a marker-orange dot after its title, a thing under way; a book with texts written on it carries their number in a small outlined box.
+
 ### Radar
 
 A pencil instrument with a round scope, rings from the hub outwards, and a cream knob outlined in burgundy. Blips are numbered in Caveat on cream. The scope is the picture; the list under it is the content and works without a script.

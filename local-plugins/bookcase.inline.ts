@@ -472,9 +472,16 @@ function mount(root: HTMLElement) {
           row.hidden = !words.every((word) => text.includes(word))
           if (!row.hidden) shown.add(row.dataset.book!)
         }
-        for (const heading of list.querySelectorAll<HTMLElement>("h3")) {
-          const group = heading.nextElementSibling
-          heading.hidden = !group?.querySelector("li:not([hidden])")
+        // A section with nothing found goes; one folded away opens while the search is on.
+        for (const group of list.querySelectorAll<HTMLDetailsElement>("details")) {
+          group.hidden = !group.querySelector("li:not([hidden])")
+          if (words.length > 0) {
+            group.dataset.was ??= group.open ? "open" : "shut"
+            group.open = true
+          } else if (group.dataset.was) {
+            group.open = group.dataset.was === "open"
+            delete group.dataset.was
+          }
         }
         for (const book of books)
           book.classList.toggle("is-dim", words.length > 0 && !shown.has(book.href.baseVal))

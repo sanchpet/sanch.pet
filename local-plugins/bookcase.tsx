@@ -20,20 +20,24 @@ import {
   grouped,
   ownLanguage,
   plain,
+  ranked,
   sectionNames,
   shelved,
   statusOf,
   withoutLanguage,
+  writingsOf,
   type Shelved,
 } from "./bookcase/shelving"
 export {
   grouped,
   ownLanguage,
   plain,
+  ranked,
   sectionNames,
   shelved,
   statusOf,
   withoutLanguage,
+  writingsOf,
   type Shelved,
 } from "./bookcase/shelving"
 
@@ -48,6 +52,7 @@ export {
 const PAGES = "#EFE6D4"
 export const MARK = "#EC0E16"
 export const BURGUNDY = "#5E0611"
+const MARKER_ORANGE = "#E0661A"
 // A book not yet begun still wears the publisher's paper band, with the shop's price sticker.
 export const WRAP = {
   paper: "#F3EAD8",
@@ -106,6 +111,7 @@ export const UI = {
     list: "Список книг",
     filter: "искать…",
     none: "ничего не нашлось",
+    writings: "текстов по книге",
   },
   en: {
     all: "all",
@@ -123,6 +129,7 @@ export const UI = {
     list: "List of books",
     filter: "search…",
     none: "nothing found",
+    writings: "writings on the book",
   },
 }
 
@@ -279,7 +286,7 @@ viewRegistry.register({
     const lang: Language = languageOf(slug) ?? "ru"
     const ui = UI[lang]
     const note = typeof view.fallbackNote === "string" ? view.fallbackNote : ""
-    const owned = ownLanguage(entries, lang)
+    const owned = ranked(ownLanguage(entries, lang))
     const groups = grouped(
       owned.filter(shelved),
       view.groupBy?.property,
@@ -745,30 +752,48 @@ viewRegistry.register({
             autocomplete="off"
           />
           <p class="bookcase-none">{ui.none}</p>
-          {listed.map((group) => (
-            <>
-              {group.label && <h3>{group.label}</h3>}
+          {listed.map((group) => {
+            const rows = (
               <ul>
                 {group.books.map(({ item, path }) => {
                   const b = describe(item, path)
                   const href = resolveRelative(from, b.entry.slug as FullSlug)
                   const finished = dayOf(b.entry.properties.finished)
+                  const writings = writingsOf(item)
+                  const byline = [b.author, b.year].filter(Boolean).join(" · ")
                   return (
                     <li data-book={href}>
                       <a class="internal" href={href}>
                         {b.title}
                         {group.now && <span class="bookcase-now" title={ui.now} />}
+                        {writings > 0 && (
+                          <span class="bookcase-writings" title={`${ui.writings}: ${writings}`}>
+                            {writings}
+                          </span>
+                        )}
                       </a>
                       {finished && (
                         <time datetime={finished}>{formatDay(finished, lang, "short")}</time>
                       )}
-                      {b.author && <small>{b.author}</small>}
+                      {byline && <small>{byline}</small>}
                     </li>
                   )
                 })}
               </ul>
-            </>
-          ))}
+            )
+            // A section folds away under its name, which says how many books it holds.
+            return group.label ? (
+              <details open>
+                <summary>
+                  <span>{group.label}</span>
+                  <span class="bookcase-count">{group.books.length}</span>
+                </summary>
+                {rows}
+              </details>
+            ) : (
+              rows
+            )
+          })}
         </nav>
         <div class="bookcase-stage">
           <svg
@@ -926,21 +951,46 @@ article:has(.bookcase) + .page-listing {
   font-size: 0.9rem;
   color: var(--gray);
 }
-.bookcase-list h3 {
+.bookcase-list summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
   margin: 1.1rem 0 0.3rem;
   font-family: "Caveat", cursive;
-  font-size: 1.3rem;
+  font-size: 1.5rem;
+  font-weight: 700;
   line-height: 1.1;
   color: var(--gray);
+  list-style: none;
+  cursor: pointer;
 }
-/* This stylesheet is unlayered, so the garden's important heading weight in the core's layer
-   wins over it; only a rule in that layer outranks it. */
-@layer quartz-base {
-  .bookcase-list h3 {
-    font-weight: 700 !important;
-  }
+.bookcase-list summary::-webkit-details-marker {
+  display: none;
 }
-.bookcase-list h3:first-child {
+.bookcase-list summary::before {
+  content: "+";
+  flex: none;
+  width: 0.6em;
+}
+.bookcase-list details[open] > summary::before {
+  content: "−";
+}
+.bookcase-list summary:hover {
+  color: var(--darkgray);
+}
+.bookcase-list summary:focus-visible {
+  outline: 2px solid var(--secondary);
+  outline-offset: 2px;
+}
+.bookcase-count {
+  margin-left: auto;
+  padding-right: 0.4rem;
+  font-family: var(--bodyFont);
+  font-size: 0.75rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.bookcase-list details:first-of-type > summary {
   margin-top: 0;
 }
 .bookcase-list ul {
@@ -967,15 +1017,29 @@ article:has(.bookcase) + .page-listing {
 .bookcase-list li.is-current a {
   color: var(--secondary) !important;
 }
-/* The marker's yellow of the price tag: the book that is open now. */
+/* Marker orange, a thing under way: the book that is open now. */
 .bookcase-now {
   display: inline-block;
   width: 0.5em;
   height: 0.5em;
   margin-left: 0.45em;
   border-radius: 50%;
-  background: ${WRAP.tag};
+  background: ${MARKER_ORANGE};
   vertical-align: 0.12em;
+}
+/* How many texts of the site are written on the book. */
+.bookcase-writings {
+  display: inline-block;
+  margin-left: 0.5em;
+  padding: 0 0.35em;
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  color: var(--gray);
+  border: 1px solid var(--lightgray);
+  border-radius: 3px;
+  vertical-align: 0.1em;
 }
 .bookcase-list time {
   font-size: 0.75rem;
