@@ -481,11 +481,12 @@ function mount(root: HTMLElement) {
     // The book stays out when the pointer leaves: its card is across the stage, and the reader
     // is on the way to it.
     on(list, "pointerleave", () => clearTimeout(intent))
-    // A click with a mouse pulls the book at once and stays on the page; the card has the link
-    // to the book's page. From the keyboard, or into a new tab, the link works as a link.
+    // A click on a row whose book is not out yet pulls it and stays on the page; on the book
+    // already out, from the keyboard, or into a new tab, the link works as a link.
     on(list, "click", (event: MouseEvent) => {
       const book = bookOf(event.target)
-      if (!book || event.detail === 0 || event.ctrlKey || event.metaKey || event.shiftKey) return
+      if (!book || book === picked) return
+      if (event.detail === 0 || event.ctrlKey || event.metaKey || event.shiftKey) return
       event.preventDefault()
       // The site's router listens on the document and does not ask whether a click was taken.
       event.stopPropagation()
