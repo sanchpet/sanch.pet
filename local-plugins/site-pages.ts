@@ -5,6 +5,7 @@ import { FilePath, slugifyFilePath } from "../quartz/util/path"
 import { frontmatterOf } from "./frontmatter"
 import { registerLanguages } from "./languages"
 import { classOf } from "./page-class"
+import { fromVaultRoot } from "./vault-paths"
 
 type Pages = Map<string, Record<string, unknown>>
 type Read = { published: Pages; unwritten: Pages; slugs: Set<string> }
@@ -26,7 +27,8 @@ function pagesOf(ctx: BuildCtx): Read {
         continue
       }
       const text = fs.readFileSync(path.join(ctx.argv.directory, fp), "utf8")
-      const frontmatter = frontmatterOf(text)
+      // As the parser sees it: VaultPaths drops the vault folder from links before parsing.
+      const frontmatter = frontmatterOf(fromVaultRoot(text))
       const cls = classOf(frontmatter)
       if (cls === "published") pages.published.set(slug, frontmatter!)
       if (cls === "unwritten") pages.unwritten.set(slug, frontmatter!)
