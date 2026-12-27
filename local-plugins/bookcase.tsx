@@ -763,7 +763,8 @@ viewRegistry.register({
                   const byline = [b.author, b.year].filter(Boolean).join(" · ")
                   return (
                     <li data-book={href}>
-                      <a class="internal" href={href}>
+                      {/* The card in the case already says what the page preview would. */}
+                      <a class="internal" href={href} data-no-popover="true">
                         {b.title}
                         {group.now && <span class="bookcase-now" title={ui.now} />}
                         {writings > 0 && (
