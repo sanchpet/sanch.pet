@@ -192,6 +192,17 @@ function mount(root: HTMLElement) {
       if (name === "spine" || name === "front") face.textContent = data.title ?? ""
       body.append(face)
     }
+    if (data.spine) {
+      const spine = body.querySelector<HTMLElement>(".bookcase-volume-spine")!
+      const art = new Image()
+      art.addEventListener("load", () => {
+        spine.textContent = ""
+        spine.style.backgroundImage = `url("${art.src}")`
+        // As thick as the edition, by the drawing's own proportions.
+        body.style.setProperty("--t", `calc(var(--h) * ${art.naturalWidth / art.naturalHeight})`)
+      })
+      art.src = data.spine
+    }
     if (data.cover) {
       // The cover is the face's own background: a child image drops out of a 3D face at some angles.
       const front = body.lastElementChild as HTMLElement
@@ -207,6 +218,11 @@ function mount(root: HTMLElement) {
     body.classList.toggle("is-wrapped", data.status === "later")
     holder.append(body)
     let from: { x: number; y: number } | null = null
+    // A drag that leaves the book would otherwise select the card's text beside it.
+    holder.addEventListener("mousedown", (event) => {
+      event.preventDefault()
+      holder.focus()
+    })
     holder.addEventListener("pointerdown", (event) => {
       body.classList.remove("is-new")
       from = { x: event.clientX, y: event.clientY }

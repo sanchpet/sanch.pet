@@ -352,6 +352,7 @@ viewRegistry.register({
     // Every cover a book card names has a WebP copy (thumbs.tsx), lighter than the original.
     const coverUrl = (b: Described) =>
       b.image ? resolveRelative(from, coverCopyPath(b.image) as FullSlug) : ""
+    const artUrl = (b: Described) => (b.art ? resolveRelative(from, b.art as FullSlug) : "")
     // `face` is the board the cover goes on once the book is pulled out: its corner, the end
     // of its top edge and the end of its spine edge.
     const link = (b: Described, group: number, thick: number, face: Point[]) => ({
@@ -366,6 +367,7 @@ viewRegistry.register({
       "data-state": statusLabel(lang, b.status) ?? "",
       "data-description": b.description,
       "data-cover": coverUrl(b),
+      "data-spine": artUrl(b),
       "data-colour": b.colour,
       "data-ink": b.letters,
       "data-edge": b.contour,
@@ -428,7 +430,7 @@ viewRegistry.register({
           <Face d={outline(rnd, solid.front, 0.5)} fill={colour} stroke={contour} width={1.6} />
           {b.art ? (
             <>
-              <Cover href={resolveRelative(from, b.art as FullSlug)} face={[F, N, A]} />
+              <Cover href={artUrl(b)} face={[F, N, A]} />
               <path
                 d={outline(rnd, solid.front, 0.5)}
                 fill="none"
@@ -571,22 +573,41 @@ viewRegistry.register({
             />
           )}
           <Face d={outline(rnd, solid.front, 0.5)} fill={colour} stroke={contour} width={1.6} />
-          <path
-            d={wobble(rnd, at(4, t / 2), at(l - 4, t / 2), 0.9)}
-            fill="none"
-            stroke={darken(colour, 0.3)}
-            stroke-width={f(t * 0.2)}
-            stroke-linecap="round"
-            opacity="0.3"
-          />
-          <path
-            d={tick(l - 7) + tick(l - 10) + (wrap ? "" : tick(8))}
-            fill="none"
-            stroke={letters}
-            stroke-width="0.9"
-            stroke-linecap="round"
-            opacity="0.85"
-          />
+          {b.art ? (
+            <>
+              {/* Lying face up, the spine has its head to the left and its front edge up; it
+                  starts past the paper band, which would hide its head. */}
+              <Cover
+                href={artUrl(b)}
+                face={[at(wrap?.to ?? 0, 0), at(wrap?.to ?? 0, t), at(l, 0)]}
+              />
+              <path
+                d={outline(rnd, solid.front, 0.5)}
+                fill="none"
+                stroke={contour}
+                stroke-width="1.6"
+              />
+            </>
+          ) : (
+            <>
+              <path
+                d={wobble(rnd, at(4, t / 2), at(l - 4, t / 2), 0.9)}
+                fill="none"
+                stroke={darken(colour, 0.3)}
+                stroke-width={f(t * 0.2)}
+                stroke-linecap="round"
+                opacity="0.3"
+              />
+              <path
+                d={tick(l - 7) + tick(l - 10) + (wrap ? "" : tick(8))}
+                fill="none"
+                stroke={letters}
+                stroke-width="0.9"
+                stroke-linecap="round"
+                opacity="0.85"
+              />
+            </>
+          )}
           {wrap && (
             <Face
               d={outline(
@@ -618,14 +639,16 @@ viewRegistry.register({
               stroke-width="0.8"
             />
           )}
-          <text
-            class="bookcase-title"
-            transform={matrix(at(10 + raised, t / 2))}
-            style={`fill:${letters};font-size:${f(named.size)}px`}
-          >
-            {named.text}
-          </text>
-          {signed.text && (
+          {!b.art && (
+            <text
+              class="bookcase-title"
+              transform={matrix(at(10 + raised, t / 2))}
+              style={`fill:${letters};font-size:${f(named.size)}px`}
+            >
+              {named.text}
+            </text>
+          )}
+          {!b.art && signed.text && (
             <text
               class="bookcase-author"
               transform={matrix(at(l - 15, t / 2))}
@@ -1321,6 +1344,8 @@ article:has(.bookcase) + .page-listing {
   touch-action: none;
   cursor: grab;
   outline: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .bookcase-volume:active {
   cursor: grabbing;
