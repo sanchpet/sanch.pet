@@ -297,7 +297,7 @@ The library as one case in pencil with books in marker. Read books stand on the 
 
 Wherever books stand together they are ordered alike: the one with the most texts written on it first, then the one finished last, then by author.
 
-A standing book may wear the spine of its real edition instead of the marker one: a drawing named after the cover, `<cover>-spine.svg` beside it, upright, lettering as outlines. It is stretched to the book's spine on the shelf, so it is drawn to the edition's own proportions.
+A book may wear the spine of its real edition instead of the marker one, standing, lying on a nightstand and turned in its card: a drawing named after the cover, `<cover>-spine.svg` beside it, upright, lettering as outlines. It is stretched to the book's spine on the shelf, so it is drawn to the edition's own proportions.
 
 Left of the case, in the empty margin above 1200px, the same books stand as a list a reader can search. Its sections are what is being read, the shelves and what waits, each under a Caveat label (1.5rem, `gray`) with the number of its books at the right in small body figures; a label folds its section away and a search opens it again. A row is the title, the day the book was finished at the right, and under it the author and the year parted by a middle dot. A book being read carries a marker-orange dot after its title, a thing under way; a book with texts written on it carries their number in a small outlined box. Pointing at a row pulls its book out and opens its card, and both stay when the pointer leaves, so the card can be reached; a click on the row does the same at once and stays on the page, since the card holds the link to the book.
 
