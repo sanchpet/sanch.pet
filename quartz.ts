@@ -33,6 +33,7 @@ import { RadarScript } from "./local-plugins/radar"
 import { RaceCalendar, RacesFeed } from "./local-plugins/races"
 import { Stream, StreamLink } from "./local-plugins/stream"
 import {
+  CitationLinks,
   ContentProblems,
   FrontmatterLinks,
   SourceList,
@@ -72,6 +73,7 @@ config.plugins.transformers.push(
   LanguageLinks(),
   StripPrivateLinks(),
   FootnoteLinks(),
+  CitationLinks(),
   CoverImage(),
 )
 

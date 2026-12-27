@@ -1,10 +1,14 @@
+import type { Element, ElementContent, Root, Text } from "hast"
 import type { ListItem, Root as MdRoot } from "mdast"
+import { SKIP, visit } from "unist-util-visit"
 import type { QuartzComponent, QuartzComponentConstructor } from "../quartz/components/types"
 import type { QuartzEmitterPlugin, QuartzTransformerPlugin } from "../quartz/plugins/types"
 import type { QuartzPluginData } from "../quartz/plugins/vfile"
 import type { BuildCtx } from "../quartz/util/ctx"
 import { FilePath, FullSlug, resolveRelative, slugifyFilePath } from "../quartz/util/path"
+import { anchorOf, cited, citationsIn, linkified } from "./citations"
 import { publishedPages, publishedSlugs } from "./garden"
+import { isText } from "./kinds"
 import { OTHER_LANGUAGE, languageOf } from "./languages"
 import { neighbours } from "./neighbour"
 import {
@@ -182,6 +186,58 @@ export const SourceTextsInPlace: QuartzTransformerPlugin = () => ({
   },
 })
 
+// Where a citation must not be looked for: it is already a link, or it is not prose.
+const NOT_PROSE = new Set(["a", "code", "pre", "script", "style", "svg", "math"])
+const isFormula = (node: Element) =>
+  [node.properties?.className ?? []].flat().some((name) => /^(katex|math)/.test(String(name)))
+
+type Cited = { citationProblems?: string[] }
+
+// «[Lamport, 1998]» in a text leads to its entry in the list under it (SourceList numbers the
+// entries the same way). A citation no entry fits, or several do, is a problem of the content.
+export const CitationLinks: QuartzTransformerPlugin = () => ({
+  name: "CitationLinks",
+  htmlPlugins(ctx) {
+    return [
+      () => (tree: Root, file) => {
+        const slug = file.data.slug!
+        if (!isText((file.data.frontmatter as Page["frontmatter"] | undefined)?.type)) return
+        const references = sourcesOnDisk(ctx).references.get(slug) ?? []
+        const problems: string[] = []
+        visit(tree, (node, at, parent) => {
+          if (node.type === "element" && (NOT_PROSE.has(node.tagName) || isFormula(node))) {
+            return SKIP
+          }
+          if (node.type !== "text" || !parent || at === undefined) return
+          const marks = citationsIn(node.value)
+          if (!marks.length) return
+          const put = marks.map((mark): ElementContent => {
+            if (typeof mark === "string") return { type: "text", value: mark }
+            const fits = cited(mark, references)
+            const text: Text = { type: "text", value: mark.text }
+            if (fits.length === 1) {
+              return {
+                type: "element",
+                tagName: "a",
+                properties: { className: ["citation"], href: `#${anchorOf(fits[0])}` },
+                children: [text],
+              }
+            }
+            const fate = fits.length
+              ? `fits several entries of its sources (${fits.map((at) => at + 1).join(", ")})`
+              : "fits no entry of its sources"
+            problems.push(`${slug}: citation ${JSON.stringify(`[${mark.text}]`)} ${fate}`)
+            return text
+          })
+          parent.children.splice(at, 1, ...put)
+          return [SKIP, at + put.length]
+        })
+        if (problems.length) (file.data as Cited).citationProblems = [...new Set(problems)]
+      },
+    ]
+  },
+})
+
 export const ContentProblems: QuartzEmitterPlugin = () => ({
   name: "ContentProblems",
   async emit(ctx, content) {
@@ -192,7 +248,8 @@ export const ContentProblems: QuartzEmitterPlugin = () => ({
         (file) => `${file.slug}: frontmatter not readable as YAML, links to the page are stripped`,
       )
     const found = contentProblems(pagesOf(files, ctx), slugTarget, neighbours(ctx))
-    for (const problem of [...unread, ...found]) {
+    const citations = files.flatMap((file) => (file as Cited).citationProblems ?? [])
+    for (const problem of [...unread, ...found, ...citations]) {
       console.warn(`${CONTENT_PROBLEM_MARK}: ${problem}`)
     }
     return []
@@ -218,10 +275,10 @@ export const SourceList = (() => {
           <section class="sources">
             <h2>{ui.sources}</h2>
             <ol>
-              {references.map((ref) => {
+              {references.map((ref, at) => {
                 const { lead, title, tail } = referenceParts(ref)
                 return (
-                  <li>
+                  <li id={anchorOf(at)}>
                     {lead}
                     {ref.slug ? (
                       <a class="internal" href={href(ref.slug)}>
@@ -232,7 +289,15 @@ export const SourceList = (() => {
                         {title}
                       </a>
                     ) : (
-                      title
+                      linkified(title).map((piece) =>
+                        typeof piece === "string" ? (
+                          piece
+                        ) : (
+                          <a class="external" href={piece.url}>
+                            {piece.url}
+                          </a>
+                        ),
+                      )
                     )}
                     {tail}
                   </li>
@@ -282,6 +347,7 @@ export const SourceList = (() => {
 }
 .sources li {
   margin: 0.25rem 0;
+  overflow-wrap: anywhere;
 }
 .sources-meta {
   font-style: normal;
