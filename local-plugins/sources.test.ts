@@ -14,6 +14,7 @@ import {
   ContentProblems,
   FrontmatterLinks,
   SourceList,
+  SourceTextsInPlace,
   withoutSourceTexts,
 } from "./sources"
 
@@ -251,6 +252,73 @@ describe("frontmatter links on their way to the content index", () => {
     again()(undefined, vfile)
     rebuilt.allFiles = before
     assert.deepStrictEqual((vfile.data as { frontmatterLinks?: string[] }).frontmatterLinks, [])
+  })
+})
+
+describe("a source named by any path Obsidian writes", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "garden-source-paths-"))
+  const write = (fp: string, frontmatter: string) => {
+    fs.mkdirSync(path.dirname(path.join(dir, fp)), { recursive: true })
+    fs.writeFileSync(path.join(dir, fp), `---\n${frontmatter}\n---\n\nBody.\n`)
+  }
+  // Two files share the name, so Obsidian writes the link from the vault root.
+  const forms = {
+    bare: "book",
+    section: "library/book",
+    folder: "sources/library/book",
+    vault: "50-garden/sources/library/book",
+  }
+  write("library/book.md", "type: book\ntitle: Book")
+  for (const [name, target] of Object.entries(forms)) {
+    write(
+      `evergreen/${name}.md`,
+      `type: evergreen\ntitle: ${name}\nsources:\n  - "[[${target}|Book]]"`,
+    )
+  }
+  write(
+    "evergreen/planned.md",
+    'type: evergreen\ndraft: true\nsources:\n  - "[[library/book|Book]]"',
+  )
+  const ctx = {
+    argv: { directory: dir },
+    allFiles: [
+      "library/book.md",
+      ...Object.keys(forms).map((name) => `evergreen/${name}.md`),
+      "evergreen/planned.md",
+    ],
+  } as unknown as BuildCtx
+  test.after(() => fs.rmSync(dir, { recursive: true }))
+
+  test("the card that places its texts lists every one of them above what is planned", () => {
+    const tree = {
+      type: "root",
+      children: [
+        {
+          type: "code",
+          lang: "dataviewjs",
+          value: 'await dv.view("views/text-sources", { mode: "texts" })',
+        },
+      ] as unknown[],
+    }
+    const data: Record<string, unknown> = { slug: "library/book" }
+    const [plugin] = SourceTextsInPlace().markdownPlugins!(ctx) as [() => Function]
+    plugin()(tree, { data })
+    const [texts, , planned] = tree.children.map((node) => JSON.stringify(node))
+    for (const name of Object.keys(forms)) assert.ok(texts.includes(`evergreen/${name}`), name)
+    assert.ok(planned.includes("evergreen/planned"))
+  })
+
+  test("each of them gets the card among its links", () => {
+    const [plugin] = FrontmatterLinks().markdownPlugins!(ctx) as [() => Function]
+    for (const name of Object.keys(forms)) {
+      const vfile = { data: { slug: `evergreen/${name}`, frontmatter: { type: "evergreen" } } }
+      plugin()(undefined, vfile)
+      assert.deepStrictEqual(
+        (vfile.data as { frontmatterLinks?: string[] }).frontmatterLinks,
+        ["library/book"],
+        name,
+      )
+    }
   })
 })
 
