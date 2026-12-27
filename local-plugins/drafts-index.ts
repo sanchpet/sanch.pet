@@ -11,6 +11,8 @@ export type Draft = {
   title: string
   // The published source cards its `sources` name.
   cards: string[]
+  // Its `tags`, as the note has them.
+  tags: string[]
   // The day it was set aside, when it was.
   dropped?: string
 }
@@ -29,6 +31,15 @@ function titleOf({ slug, frontmatter }: Page): string {
     .flat()
     .find((value) => typeof value === "string" && value.trim())
   return typeof named === "string" ? named.trim() : slug.split("/").pop()!
+}
+
+// A note's tags are a list or one word; a nested tag keeps its path.
+function tagsOf(value: unknown): string[] {
+  const tags = (Array.isArray(value) ? value : [value])
+    .filter((tag): tag is string | number => typeof tag === "string" || typeof tag === "number")
+    .map((tag) => String(tag).trim().replace(/^#/, ""))
+    .filter(Boolean)
+  return [...new Set(tags)]
 }
 
 // `unwritten` and `published` as the site classes them; `normalise` turns a link target into
@@ -53,6 +64,7 @@ export function draftsOf(
       slug: page.slug,
       title: titleOf(page),
       cards: [...new Set(named)],
+      tags: tagsOf(page.frontmatter.tags),
       ...(day ? { dropped: day } : dropped ? { dropped: "" } : {}),
     }
   })
@@ -76,12 +88,29 @@ export function standings(drafts: Draft[], links: (Linker & { links: string[] })
   return drafts
     .map((draft) => {
       const linkers = links
-        .filter((page) => page.slug !== draft.slug && page.links.includes(draft.slug))
+        // A card the draft is planned from lists it, and that listing is not a second vote.
+        .filter(
+          (page) =>
+            page.slug !== draft.slug &&
+            !draft.cards.includes(page.slug) &&
+            page.links.includes(draft.slug),
+        )
         .map(({ slug, type }) => ({ slug, type }))
         .sort((a, b) => compare(a.slug, b.slug))
       return { draft, rank: rankOf(draft, linkers), linkers }
     })
     .sort((a, b) => b.rank - a.rank || compare(a.draft.title, b.draft.title))
+}
+
+// Every tag the drafts carry, in order.
+export function tagsAmong(drafts: Draft[]): string[] {
+  return [...new Set(drafts.flatMap((draft) => draft.tags))].sort(compare)
+}
+
+// Where each draft stands when the list is read by title: its slug to its place.
+export function placesByTitle(drafts: Draft[]): Map<string, number> {
+  const sorted = [...drafts].sort((a, b) => compare(a.title.toLowerCase(), b.title.toLowerCase()))
+  return new Map(sorted.map((draft, at) => [draft.slug, at]))
 }
 
 // The drafts a source card stands behind, in the order of their titles.
