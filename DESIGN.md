@@ -5,6 +5,7 @@ colors:
   marker-red: "#EC0E16"
   marker-shadow: "#B3000E"
   contour-burgundy: "#5E0611"
+  marker-orange: "#E0661A"
   steel-blue: "#1E3959"
   paper-cream: "#F5ECDC"
   page-edge: "#EFE6D4"
@@ -111,6 +112,7 @@ One palette for the page and for what is drawn on it: paper and ink, steel blue 
 
 ### Secondary
 
+- **Marker Orange** (`marker-orange`): the line under the entry of a bibliography a reader has just come to from a citation. It clears 3:1 on paper and on graphite, and like every marker colour it is the same in both themes.
 - **Steel Blue** (`steel-blue`): links on paper, the ground of the link preview cards and the avatar, and the first of the book cover colours. On graphite a link is `link-on-graphite`. A link under the pointer turns `cover-wine` on paper and `hover-on-graphite` on graphite.
 
 ### Tertiary
@@ -237,7 +239,7 @@ Under a post or an evergreen text, below the closing rule: the number of readers
 
 ### Popover
 
-The footnote tooltip: page ground, 1px rule, 6px radius, 0.85rem text, a soft shadow, at most 24rem wide.
+The footnote tooltip: page ground, 1px rule, 6px radius, 0.85rem text, a soft shadow, at most 24rem wide. A citation opens the same tooltip with its entry of the bibliography, the entry's link included: under the pointer or on focus with a mouse or keyboard, where a click still goes to the list, and on a tap on a touch screen, where it takes the place of the jump.
 
 ### Graph
 
@@ -247,7 +249,7 @@ Quartz's graph view, in the right column and under the text on a phone. Its d3 a
 
 A plain list under the text with a 1.2rem heading; an entry's secondary part (kind, date) follows in 0.85rem muted text. No drawing.
 
-An entry that has no card is its text as written; an address in it is a link that shows the address itself. A citation in the text, «[Lamport, 1998]», is a link to its entry in this list: the author and year carry the pen underline of any link, the brackets stay outside it.
+An entry that has no card is its text as written; an address in it is a link that shows the address itself. A citation in the text, «[Lamport, 1998]», is a link to its entry in this list: the author and year carry the pen underline of any link, the brackets stay outside it. The entry a reader comes to that way is underlined in marker orange, line by line, by one seeded stroke stretched to each line; the mark stays while the page's address names the entry and moves with the next citation followed.
 
 ### Series
 

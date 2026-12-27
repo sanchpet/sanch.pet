@@ -58,7 +58,7 @@ describe("the bibliography under a text", () => {
   test("a card is linked by its title, between author and year", () => {
     assert.match(
       html(List, "ru/posts/a"),
-      /<h2>Источники<\/h2><ol><li id="source-1">Ричард Талер\. <a class="internal" href="\.\.\/\.\.\/ru\/library\/misbehaving">Mis&lt;behaving> &amp; co<\/a>\. 2015<\/li>/,
+      /<h2>Источники<\/h2><ol><li id="source-1"><span class="entry">Ричард Талер\. <a class="internal" href="\.\.\/\.\.\/ru\/library\/misbehaving">Mis&lt;behaving> &amp; co<\/a>\. 2015<\/span><\/li>/,
     )
   })
 
@@ -66,7 +66,7 @@ describe("the bibliography under a text", () => {
     const out = html(List, "ru/posts/a")
     assert.ok(
       out.includes(
-        '<li id="source-2">A &lt;b>paper&lt;/b> &amp; co</li><li id="source-3">&lt;i>Gone&lt;/i></li>',
+        '<li id="source-2"><span class="entry">A &lt;b>paper&lt;/b> &amp; co</span></li><li id="source-3"><span class="entry">&lt;i>Gone&lt;/i></span></li>',
       ),
       out,
     )
@@ -81,9 +81,17 @@ describe("the bibliography under a text", () => {
     })
     assert.ok(
       html(List, "en/posts/paper", [paper]).includes(
-        '<li id="source-1">L. &lt;i>Lamport&lt;/i>. Paxos, 1998. <a class="external" href="https://doi.org/10.1145/279227.279229">https://doi.org/10.1145/279227.279229</a>.</li>',
+        '<li id="source-1"><span class="entry">L. &lt;i>Lamport&lt;/i>. Paxos, 1998. <a class="external" href="https://doi.org/10.1145/279227.279229">https://doi.org/10.1145/279227.279229</a>.</span></li>',
       ),
     )
+  })
+
+  test("the entry a reader came to is underlined by one baked stroke in marker orange", () => {
+    const rule =
+      /\.sources li:is\(\.arrived, :target\) > \.entry \{[^}]*background: url\("data:image\/svg\+xml,([^"]*)"\)/
+    const stroke = decodeURIComponent(rule.exec(String(SourceList().css))?.[1] ?? "")
+    assert.match(stroke, /<path d='M0 3Q[^']+ 700 3' fill='none' stroke='#E0661A'/)
+    assert.strictEqual(String(SourceList().css), String(SourceList().css))
   })
 
   test("no section on a page without sources or on a card nobody names", () => {
@@ -227,7 +235,11 @@ describe("frontmatter links on their way to the content index", () => {
       allFiles: files,
       ctx: tctx,
     } as unknown as QuartzComponentProps
-    assert.ok(render(h(SourceList(), props)).includes('<li id="source-1">T</li>'))
+    assert.ok(
+      render(h(SourceList(), props)).includes(
+        '<li id="source-1"><span class="entry">T</span></li>',
+      ),
+    )
     const lines: string[] = []
     t.mock.method(console, "warn", (line: string) => lines.push(line))
     const content = files.map((data) => [undefined, { data }]) as unknown as ProcessedContent[]

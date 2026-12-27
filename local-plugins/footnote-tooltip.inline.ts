@@ -1,5 +1,7 @@
-// Hovering or focusing a footnote mark shows that footnote's text beside it. A touch screen has
-// no hover, so there a tap on the mark shows it instead of jumping to the list.
+// Hovering or focusing a footnote mark shows that footnote's text beside it, and a citation
+// its entry of the bibliography. A touch screen has no hover, so there a tap on the mark shows
+// it instead of jumping to the list.
+const MARKS = "a[data-footnote-ref], a.citation"
 const HIDE_DELAY_MS = 150
 let tip: HTMLElement | null = null
 let hideTimer: number | undefined
@@ -34,7 +36,7 @@ function show(ref: HTMLAnchorElement) {
   const note = document.getElementById(decodeURIComponent(ref.hash.slice(1)))
   if (!note) return
   hide()
-  const body = note.cloneNode(true) as HTMLElement
+  const body = (note.querySelector(":scope > .entry") ?? note).cloneNode(true) as HTMLElement
   body.querySelectorAll("[data-footnote-backref]").forEach((el) => el.remove())
   tip = document.createElement("div")
   tip.className = "footnote-tooltip"
@@ -47,7 +49,7 @@ function show(ref: HTMLAnchorElement) {
 }
 
 document.addEventListener("nav", () => {
-  const refs = document.querySelectorAll<HTMLAnchorElement>("a[data-footnote-ref]")
+  const refs = document.querySelectorAll<HTMLAnchorElement>(MARKS)
   for (const ref of refs) {
     const onEnter = () => show(ref)
     const onClick = (e: MouseEvent) => {
@@ -74,7 +76,7 @@ document.addEventListener("nav", () => {
   const onPointer = (e: PointerEvent) => {
     lastPointer = e.pointerType
     const target = e.target as Node
-    if (tip && !tip.contains(target) && !(target as Element).closest?.("a[data-footnote-ref]")) {
+    if (tip && !tip.contains(target) && !(target as Element).closest?.(MARKS)) {
       hide()
     }
   }
