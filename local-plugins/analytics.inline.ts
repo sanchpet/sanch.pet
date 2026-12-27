@@ -2,11 +2,15 @@
 // an article. count.js reads its settings from window.goatcounter when it loads, so the setup
 // import has to come first.
 import "./goatcounter-setup.inline"
+// The choice not to be counted, agreed between the two sites before count.js reads it.
+import { followToggle } from "./optout.inline"
 // @ts-ignore
 import "./goatcounter/count.js"
 import { countedPath, counterUrl, viewsLine } from "./analytics"
 
 type GoatCounter = { count(vars: { path: string; referrer?: string }): void }
+followToggle()
+
 const counter = () => (window as unknown as { goatcounter?: GoatCounter }).goatcounter
 
 // The first page keeps the browser's referrer (Telegram, a search engine); a page opened from
