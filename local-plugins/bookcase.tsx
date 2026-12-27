@@ -328,6 +328,7 @@ viewRegistry.register({
           : PALETTE[id % PALETTE.length]
       const full = plain(entry.title) || entry.fileProperties.basename
       const cover = coverName(props.cover)
+      const image = cover && allSlugs.find((s) => s === cover || s.endsWith(`/${cover}`))
       return {
         entry,
         foreign,
@@ -341,7 +342,9 @@ viewRegistry.register({
         author: plain(props.author),
         year: plain(props.year),
         description: plain(props.description),
-        image: cover && allSlugs.find((s) => s === cover || s.endsWith(`/${cover}`)),
+        image,
+        // A spine drawn after the real edition lies beside the cover, under the cover's name.
+        art: image && allSlugs.find((s) => s === image.replace(/\.[^.]+$/, "-spine.svg")),
       }
     }
     type Described = ReturnType<typeof describe>
@@ -407,6 +410,7 @@ viewRegistry.register({
       const [head, foot] = [at(w / 2, h - 17), at(w / 2, 17)]
       const matrix = (p: Point) => `matrix(${[...turn, ...p].map(f).join(" ")})`
       const [B, , D, N] = solid.side
+      const [A, , , F] = solid.front
       const face = [N, D, B]
 
       return (
@@ -422,37 +426,53 @@ viewRegistry.register({
           {i === run.length - 1 && b.image && <Cover href={coverUrl(b)} face={face} />}
           <Face d={outline(rnd, solid.top, 0.4)} fill={PAGES} stroke={contour} width={1.6} />
           <Face d={outline(rnd, solid.front, 0.5)} fill={colour} stroke={contour} width={1.6} />
-          <path
-            d={[0.3, 0.72].map((t) => wobble(rnd, at(w * t, 5), at(w * t, h - 5), 0.9)).join("")}
-            fill="none"
-            stroke={darken(colour, 0.3)}
-            stroke-width={f(w * 0.16)}
-            stroke-linecap="round"
-            opacity="0.3"
-          />
-          <path
-            d={band(h - 7) + band(h - 10) + band(8)}
-            fill="none"
-            stroke={letters}
-            stroke-width="0.9"
-            stroke-linecap="round"
-            opacity="0.85"
-          />
-          <text
-            class="bookcase-title"
-            transform={matrix(down ? head : foot)}
-            style={`fill:${letters};font-size:${f(named.size)}px`}
-          >
-            {named.text}
-          </text>
-          {signed.text && (
-            <text
-              class="bookcase-author"
-              transform={matrix(down ? foot : head)}
-              style={`fill:${letters};font-size:${f(signed.size)}px`}
-            >
-              {signed.text}
-            </text>
+          {b.art ? (
+            <>
+              <Cover href={resolveRelative(from, b.art as FullSlug)} face={[F, N, A]} />
+              <path
+                d={outline(rnd, solid.front, 0.5)}
+                fill="none"
+                stroke={contour}
+                stroke-width="1.6"
+              />
+            </>
+          ) : (
+            <>
+              <path
+                d={[0.3, 0.72]
+                  .map((t) => wobble(rnd, at(w * t, 5), at(w * t, h - 5), 0.9))
+                  .join("")}
+                fill="none"
+                stroke={darken(colour, 0.3)}
+                stroke-width={f(w * 0.16)}
+                stroke-linecap="round"
+                opacity="0.3"
+              />
+              <path
+                d={band(h - 7) + band(h - 10) + band(8)}
+                fill="none"
+                stroke={letters}
+                stroke-width="0.9"
+                stroke-linecap="round"
+                opacity="0.85"
+              />
+              <text
+                class="bookcase-title"
+                transform={matrix(down ? head : foot)}
+                style={`fill:${letters};font-size:${f(named.size)}px`}
+              >
+                {named.text}
+              </text>
+              {signed.text && (
+                <text
+                  class="bookcase-author"
+                  transform={matrix(down ? foot : head)}
+                  style={`fill:${letters};font-size:${f(signed.size)}px`}
+                >
+                  {signed.text}
+                </text>
+              )}
+            </>
           )}
         </a>
       )
