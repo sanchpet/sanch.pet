@@ -1,3 +1,5 @@
 `count.js` is GoatCounter's client from release v2.7.0 (`public/count.js` in arp242/goatcounter), ISC licence (header of the file). Bundled into the page script so no request goes to another host for it. Update it together with the server in homelab-v2 `apps/stats`.
 
 One local change: the bot check no longer treats `window.phantom` as PhantomJS. Wallet extensions define `window.phantom` (Phantom itself, and SafePal and others that pose as Phantom for Solana sites), so every reader with one was counted as a bot (`b=150`) and dropped. PhantomJS itself is still caught by `callPhantom` and `_phantom`. Keep the change when updating the file.
+
+The choice not to be counted (`skipgc` in localStorage, flipped at `#toggle-goatcounter`) is left as upstream has it. localStorage belongs to one site, so `../optout.inline.ts` mirrors the choice in a cookie on the domain both sites share, before this file reads the flag and after it flips it. Nothing here changes for that; an update of the file must keep the flag's name and the toggle address, or change them there too.
