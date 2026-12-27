@@ -41,7 +41,7 @@ import {
   withoutSourceTexts,
 } from "./local-plugins/sources"
 import { FiledCardDates } from "./local-plugins/filing"
-import { DraftList, PlannedTexts, UnwrittenBody, UnwrittenTexts } from "./local-plugins/drafts"
+import { DraftList, UnwrittenBody, UnwrittenTexts } from "./local-plugins/drafts"
 import { deferGraph } from "./local-plugins/graph"
 import { PageTypeDispatcher } from "./quartz/plugins/pageTypes/dispatcher"
 
@@ -101,7 +101,6 @@ const series = Series()
 const sources = SourceList()
 const stream = Stream()
 const draftList = DraftList()
-const planned = PlannedTexts()
 // Its script counts every page, so it sits in every layout even where it draws nothing.
 const views = ViewCount()
 const cursor = DrawnCursor()
@@ -122,7 +121,6 @@ for (const pageLayout of [layout.defaults, ...Object.values(layout.byPageType)])
     draftList,
     series,
     sources,
-    planned,
     views,
     ...(pageLayout.afterBody ?? []),
     siteFooter,

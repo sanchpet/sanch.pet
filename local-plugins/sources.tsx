@@ -7,6 +7,9 @@ import type { QuartzPluginData } from "../quartz/plugins/vfile"
 import type { BuildCtx } from "../quartz/util/ctx"
 import { FilePath, FullSlug, resolveRelative, slugifyFilePath } from "../quartz/util/path"
 import { anchorOf, cited, citationsIn, linkified } from "./citations"
+import { drafts } from "./drafts"
+import { plannedFor } from "./drafts-index"
+import { UNWRITTEN_LINK } from "./garden"
 import { publishedPages, publishedSlugs } from "./site-pages"
 import { isText } from "./kinds"
 import { OTHER_LANGUAGE, languageOf } from "./languages"
@@ -31,6 +34,7 @@ const UI = {
     locale: "ru-RU",
     sources: "Источники",
     texts: "Тексты по источнику",
+    planned: "Задумано",
     kinds: { post: "пост", evergreen: "вечнозелёная заметка", note: "заметка" } as Record<
       string,
       string
@@ -40,6 +44,7 @@ const UI = {
     locale: "en-GB",
     sources: "Sources",
     texts: "Related writings",
+    planned: "Planned",
     kinds: { post: "post", evergreen: "evergreen note", note: "note" } as Record<string, string>,
   },
 }
@@ -120,6 +125,8 @@ export function titleOnDisk(ctx: BuildCtx, slug: string): string | undefined {
   return typeof first === "string" ? first.trim() : undefined
 }
 
+export const PLANNED_LABEL = "sources-planned"
+
 const TEXTS_BLOCK = /text-sources["'][^)]*mode:\s*["']texts["']/
 
 const dated = (day: string, locale: string) =>
@@ -147,7 +154,8 @@ export const SourceTextsInPlace: QuartzTransformerPlugin = () => ({
         const lang = languageOf(slug) === "en" ? "en" : "ru"
         const ui = UI[lang]
         const texts = textsFor(sourcesOnDisk(ctx).texts.get(slug) ?? [])
-        if (!texts.length) return
+        const planned = plannedFor(slug, drafts(ctx))
+        if (!texts.length && !planned.length) return
         const item = (text: (typeof texts)[number]): ListItem => ({
           type: "listItem",
           children: [
@@ -179,7 +187,36 @@ export const SourceTextsInPlace: QuartzTransformerPlugin = () => ({
             },
           ],
         })
-        tree.children.splice(at, 1, { type: "list", ordered: false, children: texts.map(item) })
+        // The texts not written yet continue the list under a label of their own; the link
+        // takes its dashed line from StripPrivateLinks, as any link to a draft does.
+        const waiting = (draft: (typeof planned)[number]): ListItem => ({
+          type: "listItem",
+          children: [
+            {
+              type: "paragraph",
+              children: [
+                { type: "link", url: draft.slug, children: [{ type: "text", value: draft.title }] },
+              ],
+            },
+          ],
+        })
+        tree.children.splice(
+          at,
+          1,
+          ...(texts.length
+            ? [{ type: "list" as const, ordered: false, children: texts.map(item) }]
+            : []),
+          ...(planned.length
+            ? [
+                {
+                  type: "paragraph" as const,
+                  data: { hProperties: { className: [PLANNED_LABEL] } },
+                  children: [{ type: "text" as const, value: ui.planned }],
+                },
+                { type: "list" as const, ordered: false, children: planned.map(waiting) },
+              ]
+            : []),
+        )
         ;(file.data as { sourceTextsPlaced?: boolean }).sourceTextsPlaced = true
       },
     ]
@@ -267,6 +304,7 @@ export const SourceList = (() => {
     const references = sources.references.get(slug) ?? []
     const placed = (fileData as { sourceTextsPlaced?: boolean }).sourceTextsPlaced
     const texts = placed ? [] : textsFor(sources.texts.get(slug) ?? [])
+    const planned = placed ? [] : plannedFor(slug, drafts(ctx))
     const href = (target: string) => resolveRelative(slug, target as FullSlug)
 
     return (
@@ -308,7 +346,7 @@ export const SourceList = (() => {
             </ol>
           </section>
         )}
-        {texts.length > 0 && (
+        {texts.length + planned.length > 0 && (
           <section class="sources">
             <h2>{ui.texts}</h2>
             <ul>
@@ -329,6 +367,20 @@ export const SourceList = (() => {
                 </li>
               ))}
             </ul>
+            {planned.length > 0 && (
+              <>
+                <p class={PLANNED_LABEL}>{ui.planned}</p>
+                <ul>
+                  {planned.map((draft) => (
+                    <li>
+                      <a class={`internal ${UNWRITTEN_LINK}`} href={href(draft.slug)}>
+                        {draft.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </section>
         )}
       </>
@@ -350,6 +402,14 @@ export const SourceList = (() => {
 .sources li {
   margin: 0.25rem 0;
   overflow-wrap: anywhere;
+}
+/* What is planned from a source continues its texts under a label, as a field's name is set. */
+p.${PLANNED_LABEL} {
+  margin: 0.9rem 0 0.25rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gray);
 }
 .sources-meta {
   font-style: normal;
