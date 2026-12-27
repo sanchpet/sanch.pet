@@ -6,6 +6,8 @@ import { labelFootnotes } from "./footnote-list"
 import { languageOf } from "./languages"
 // @ts-ignore
 import script from "./footnote-tooltip.inline"
+// @ts-ignore
+import arrival from "./citation-arrival.inline"
 
 // Quartz's link popover would preview the whole page for a footnote mark; FootnoteTooltip
 // shows the footnote alone instead.
@@ -28,7 +30,8 @@ export const FootnoteLinks: QuartzTransformerPlugin = () => ({
 })
 export const FootnoteTooltip = (() => {
   const Tooltip: QuartzComponent = () => null
-  Tooltip.afterDOMLoaded = script
+  // The mark on the entry a citation led to rides along: both scripts serve the same marks.
+  Tooltip.afterDOMLoaded = [script, arrival]
   Tooltip.css = `
 /* A footnote mark is a tinted chip in the link colour: a bare superscript digit, underlined
    like every link, is lost in running text. sup keeps no line height so the line stays even.
@@ -74,6 +77,7 @@ section.footnotes > ol {
   border: 1px solid var(--lightgray);
   border-radius: 6px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
+  overflow-wrap: anywhere;
 }
 .footnote-tooltip > p {
   margin: 0;

@@ -7,6 +7,7 @@ import type { QuartzPluginData } from "../quartz/plugins/vfile"
 import type { BuildCtx } from "../quartz/util/ctx"
 import { FilePath, FullSlug, resolveRelative, slugifyFilePath } from "../quartz/util/path"
 import { anchorOf, cited, citationsIn, linkified } from "./citations"
+import { seeded, wobble } from "./hand"
 import { publishedPages, publishedSlugs } from "./garden"
 import { isText } from "./kinds"
 import { OTHER_LANGUAGE, languageOf } from "./languages"
@@ -256,6 +257,12 @@ export const ContentProblems: QuartzEmitterPlugin = () => ({
   },
 })
 
+// One stroke of the marker, stretched under each line of the entry (DESIGN.md, marker-orange).
+const MARKER_ORANGE = "#E0661A"
+const ARRIVED = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 700 6' preserveAspectRatio='none'><path d='${wobble(seeded(183), [0, 3], [700, 3], 1.2)}' fill='none' stroke='${MARKER_ORANGE}' stroke-width='1.8' stroke-linecap='round' vector-effect='non-scaling-stroke'/></svg>`,
+)}")`
+
 // Under a text: its bibliography. Under a source card: the texts that name it.
 export const SourceList = (() => {
   const List: QuartzComponent = ({ fileData, allFiles, ctx }) => {
@@ -279,27 +286,29 @@ export const SourceList = (() => {
                 const { lead, title, tail } = referenceParts(ref)
                 return (
                   <li id={anchorOf(at)}>
-                    {lead}
-                    {ref.slug ? (
-                      <a class="internal" href={href(ref.slug)}>
-                        {title}
-                      </a>
-                    ) : ref.href ? (
-                      <a class="external" href={ref.href} hreflang={OTHER_LANGUAGE}>
-                        {title}
-                      </a>
-                    ) : (
-                      linkified(title).map((piece) =>
-                        typeof piece === "string" ? (
-                          piece
-                        ) : (
-                          <a class="external" href={piece.url}>
-                            {piece.url}
-                          </a>
-                        ),
-                      )
-                    )}
-                    {tail}
+                    <span class="entry">
+                      {lead}
+                      {ref.slug ? (
+                        <a class="internal" href={href(ref.slug)}>
+                          {title}
+                        </a>
+                      ) : ref.href ? (
+                        <a class="external" href={ref.href} hreflang={OTHER_LANGUAGE}>
+                          {title}
+                        </a>
+                      ) : (
+                        linkified(title).map((piece) =>
+                          typeof piece === "string" ? (
+                            piece
+                          ) : (
+                            <a class="external" href={piece.url}>
+                              {piece.url}
+                            </a>
+                          ),
+                        )
+                      )}
+                      {tail}
+                    </span>
                   </li>
                 )
               })}
@@ -348,6 +357,14 @@ export const SourceList = (() => {
 .sources li {
   margin: 0.25rem 0;
   overflow-wrap: anywhere;
+}
+/* The entry a reader came to from a citation, underlined in marker line by line. The class
+   is set by the script; :target covers a page opened at the address without it. */
+.sources li:is(.arrived, :target) > .entry {
+  padding-bottom: 0.12em;
+  background: ${ARRIVED} 0 100% / 100% 6px no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 .sources-meta {
   font-style: normal;

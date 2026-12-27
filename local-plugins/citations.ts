@@ -72,3 +72,7 @@ export function cited(citation: Citation, references: Reference[]): number[] {
 }
 
 export const anchorOf = (at: number) => `source-${at + 1}`
+
+// The entry of the bibliography a page address names, if it names one.
+export const entryAt = (hash: string): string | undefined =>
+  /^#source-[1-9]\d*$/.test(hash) ? hash.slice(1) : undefined
