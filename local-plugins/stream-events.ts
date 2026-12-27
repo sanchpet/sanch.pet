@@ -4,6 +4,7 @@
 
 import { dayOf, formatDay, timestamp } from "./feed-atom"
 import type { Species } from "./kinds"
+import { classOf } from "./page-class"
 
 export type Page = {
   slug: string
@@ -71,7 +72,7 @@ function moment(value: unknown): { at: string; day: string } | undefined {
 export function eventsOf(page: Page): StreamEvent[] {
   const fm = page.frontmatter
   const species = fm.type as Species
-  if (fm.draft === true || fm.draft === "true") return []
+  if (classOf(fm) !== "published") return []
   const base = { species, slug: page.slug, title: text(fm.title) ?? page.slug }
   const events: StreamEvent[] = []
   const add = (when: unknown, verb: Verb, extra: Partial<StreamEvent> = {}) => {

@@ -1,54 +1,10 @@
-import fs from "node:fs"
-import path from "node:path"
 import type { Element, Root } from "hast"
 import type { Root as MdRoot } from "mdast"
 import { SKIP, visit } from "unist-util-visit"
 import type { QuartzTransformerPlugin } from "../quartz/plugins/types"
-import type { BuildCtx } from "../quartz/util/ctx"
-import { FilePath, slugifyFilePath } from "../quartz/util/path"
-import { frontmatterOf, isDraft } from "./frontmatter"
-import { languageOf, registerLanguages } from "./languages"
+import { languageOf } from "./languages"
+import { publishedSlugs, unwrittenPages } from "./site-pages"
 import { dayOf, formatDay } from "./stream-events"
-
-// Keyed by the file list, which a rebuild under --serve replaces on the same context.
-const pages = new WeakMap<object, Map<string, Record<string, unknown>>>()
-const published = new WeakMap<object, Set<string>>()
-
-// The notes that will exist on the site, with their frontmatter as written. Read from disk:
-// a page being parsed cannot see the others, and drafts are filtered out only after that.
-// A note whose frontmatter cannot be read here counts as unpublished: it may be a draft, and
-// a link stripped in error is the safe mistake.
-export function publishedPages(ctx: BuildCtx): Map<string, Record<string, unknown>> {
-  let notes = pages.get(ctx.allFiles)
-  if (!notes) {
-    notes = new Map()
-    for (const fp of ctx.allFiles) {
-      if (!fp.endsWith(".md")) continue
-      const text = fs.readFileSync(path.join(ctx.argv.directory, fp), "utf8")
-      const frontmatter = frontmatterOf(text)
-      if (frontmatter && !isDraft(frontmatter))
-        notes.set(slugifyFilePath(fp as FilePath), frontmatter)
-    }
-    registerLanguages(notes)
-    pages.set(ctx.allFiles, notes)
-  }
-  return notes
-}
-
-// Pages and files that will exist on the site. ctx.allSlugs is not that: it also holds every
-// frontmatter alias as a slug, and drafts.
-export function publishedSlugs(ctx: BuildCtx): Set<string> {
-  let slugs = published.get(ctx.allFiles)
-  if (!slugs) {
-    const files = ctx.allFiles.filter((fp) => !fp.endsWith(".md"))
-    slugs = new Set([
-      ...files.map((fp) => slugifyFilePath(fp as FilePath)),
-      ...publishedPages(ctx).keys(),
-    ])
-    published.set(ctx.allFiles, slugs)
-  }
-  return slugs
-}
 
 // The texts keep Obsidian's frontmatter: the human title lives in `aliases`,
 // the evergreen revision date in `revised`. The site adapts to them, not the reverse.
@@ -78,13 +34,16 @@ export const GardenFrontmatter: QuartzTransformerPlugin = () => ({
 })
 
 export const PRIVATE_LINK_MARK = "garden: private link stripped"
+export const UNWRITTEN_LINK = "unwritten"
 
 // A link into the private vault is visible in texts by design, but on the
 // site it would lead to a 404. Keep its text, drop the anchor, and say so in the build log.
+// A link to a text not written yet stays: its page exists, and the link says what it leads to.
 export const StripPrivateLinks: QuartzTransformerPlugin = () => ({
   name: "StripPrivateLinks",
   htmlPlugins(ctx) {
     const published = publishedSlugs(ctx)
+    const unwritten = unwrittenPages(ctx)
     return [
       () => (tree: Root, file) => {
         visit(tree, "element", (node: Element, index, parent) => {
@@ -93,6 +52,10 @@ export const StripPrivateLinks: QuartzTransformerPlugin = () => ({
           if (!Array.isArray(classes) || !classes.includes("internal")) return
           const slug = node.properties?.["data-slug"]
           if (typeof slug !== "string" || published.has(slug) || slug.startsWith("tags/")) return
+          if (unwritten.has(slug)) {
+            classes.push(UNWRITTEN_LINK)
+            return
+          }
           console.warn(`${PRIVATE_LINK_MARK}: ${file.data.slug} → ${slug}`)
           file.data.links = file.data.links?.filter((link) => link !== slug)
           parent.children.splice(index, 1, ...node.children)

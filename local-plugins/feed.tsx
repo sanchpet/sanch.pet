@@ -19,7 +19,7 @@ import {
 import { feedNote } from "./feed-note"
 import { FEED_SCRIPT, feedScript } from "./feed-copy"
 import { feedCss } from "./feed-style"
-import { publishedSlugs } from "./garden"
+import { publishedSlugs } from "./site-pages"
 import { plainText, siteText } from "./site-texts"
 import { feedLine, originalOf, translationOf } from "./translation"
 import { textFontFaces } from "./fonts"
