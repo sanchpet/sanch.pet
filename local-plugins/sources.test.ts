@@ -86,14 +86,6 @@ describe("the bibliography under a text", () => {
     )
   })
 
-  test("the entry a reader came to is underlined by one baked stroke in marker orange", () => {
-    const rule =
-      /\.sources li:is\(\.arrived, :target\) > \.entry \{[^}]*background: url\("data:image\/svg\+xml,([^"]*)"\)/
-    const stroke = decodeURIComponent(rule.exec(String(SourceList().css))?.[1] ?? "")
-    assert.match(stroke, /<path d='M0 3Q[^']+ 700 3' fill='none' stroke='#E0661A'/)
-    assert.strictEqual(String(SourceList().css), String(SourceList().css))
-  })
-
   test("no section on a page without sources or on a card nobody names", () => {
     assert.strictEqual(html(List, "ru/posts/mention"), "")
     assert.strictEqual(html(List, "ru/library/misbehaving", [card, mention]), "")

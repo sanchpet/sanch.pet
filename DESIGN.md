@@ -112,7 +112,7 @@ One palette for the page and for what is drawn on it: paper and ink, steel blue 
 
 ### Secondary
 
-- **Marker Orange** (`marker-orange`): the line under the entry of a bibliography a reader has just come to from a citation. It clears 3:1 on paper and on graphite, and like every marker colour it is the same in both themes.
+- **Marker Orange** (`marker-orange`): the line under the entry of a bibliography or the note a reader has just come to from its mark in the text. It clears 3:1 on paper and on graphite, and like every marker colour it is the same in both themes.
 - **Steel Blue** (`steel-blue`): links on paper, the ground of the link preview cards and the avatar, and the first of the book cover colours. On graphite a link is `link-on-graphite`. A link under the pointer turns `cover-wine` on paper and `hover-on-graphite` on graphite.
 
 ### Tertiary
@@ -249,7 +249,13 @@ Quartz's graph view, in the right column and under the text on a phone. Its d3 a
 
 A plain list under the text with a 1.2rem heading; an entry's secondary part (kind, date) follows in 0.85rem muted text. No drawing.
 
-An entry that has no card is its text as written; an address in it is a link that shows the address itself. A citation in the text, «[Lamport, 1998]», is a link to its entry in this list: the author and year carry the pen underline of any link, the brackets stay outside it. The entry a reader comes to that way is underlined in marker orange, line by line, by one seeded stroke stretched to each line; the mark stays while the page's address names the entry and moves with the next citation followed.
+An entry that has no card is its text as written; an address in it is a link that shows the address itself. A citation in the text, «[Lamport, 1998]», is a link to its entry in this list: the author and year carry the pen underline of any link, the brackets stay outside it.
+
+### The item a reader came to
+
+The entry of Sources or the note of Notes a reader comes to from its mark in the text is underlined in marker orange, line by line, by one seeded stroke stretched to each line. One item of the page at most is marked, across both lists: the mark stays while the page's address names the item, moves with the next mark followed, and goes when the address names none. It is a class the script keeps; without scripts nothing is marked.
+
+While the reader has a place in the text to return to, the marked item carries the way back: a pencil arrow pointing left, drawn from a seed, 1.4rem, at 70% and in the link colour at full strength under the pointer or focus. It is a button named "Back to the text" / «Назад к тексту» and does what the browser's Back does, so the reader lands where they were reading. It stands in the margin left of the item's number, out of the flow, so the list does not move; at 1200px and below there is no margin and it takes the number's place while the item is marked. A mark followed from the keyboard moves focus to the arrow, and the arrow gives focus back to that mark. A page opened at an item's address has no text position behind it and shows no arrow. The ↩ at the end of a note stays: it works without scripts and on a page opened at the note.
 
 ### Series
 

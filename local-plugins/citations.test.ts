@@ -1,6 +1,6 @@
 import test, { describe } from "node:test"
 import assert from "node:assert"
-import { anchorOf, cited, citationsIn, entryAt, linkified, type Citation } from "./citations"
+import { anchorOf, cited, citationsIn, linkified, type Citation } from "./citations"
 import type { Reference } from "./sources-index"
 
 describe("an address in a plain entry", () => {
@@ -135,18 +135,5 @@ describe("the entry a citation names", () => {
 
   test("entries are numbered from one, as a reader counts them", () => {
     assert.strictEqual(anchorOf(0), "source-1")
-  })
-})
-
-describe("the entry a page address names", () => {
-  test("is an entry of the bibliography, under the name its list gives it", () => {
-    assert.strictEqual(entryAt(`#${anchorOf(3)}`), "source-4")
-    assert.strictEqual(entryAt("#source-12"), "source-12")
-  })
-
-  test("any other address names none", () => {
-    for (const hash of ["", "#", "#source-", "#source-0", "#source-4a", "#fn-1", "source-4"]) {
-      assert.strictEqual(entryAt(hash), undefined, hash)
-    }
   })
 })
