@@ -41,6 +41,7 @@ import {
   withoutSourceTexts,
 } from "./local-plugins/sources"
 import { FiledCardDates } from "./local-plugins/filing"
+import { DraftList, PlannedTexts, UnwrittenBody, UnwrittenTexts } from "./local-plugins/drafts"
 import { deferGraph } from "./local-plugins/graph"
 import { PageTypeDispatcher } from "./quartz/plugins/pageTypes/dispatcher"
 
@@ -99,6 +100,8 @@ const races = RaceCalendar()
 const series = Series()
 const sources = SourceList()
 const stream = Stream()
+const draftList = DraftList()
+const planned = PlannedTexts()
 // Its script counts every page, so it sits in every layout even where it draws nothing.
 const views = ViewCount()
 const cursor = DrawnCursor()
@@ -116,8 +119,10 @@ for (const pageLayout of [layout.defaults, ...Object.values(layout.byPageType)])
     libraryEnd,
     races,
     stream,
+    draftList,
     series,
     sources,
+    planned,
     views,
     ...(pageLayout.afterBody ?? []),
     siteFooter,
@@ -156,7 +161,25 @@ if (graphs === 0) {
     "garden: no Graph component in any layout; its libraries would load with the page",
   )
 }
+// The page of a text not written yet is the frame of any page around its title and one line.
+const articleTitle = layout.defaults.beforeBody?.find((c) => c.name === "ArticleTitle")
+if (!layout.defaults.head || !articleTitle) {
+  throw new Error("garden: no head or ArticleTitle in the default layout for an unwritten text")
+}
 config.plugins.emitters.push(
+  UnwrittenTexts({
+    layout: {
+      head: layout.defaults.head,
+      header: layout.defaults.header ?? [],
+      beforeBody: [articleTitle],
+      pageBody: UnwrittenBody(),
+      afterBody: [siteFooter],
+      left: layout.defaults.left ?? [],
+      right: [],
+      footer: layout.defaults.footer ?? [],
+      frame: "default",
+    },
+  }),
   FormerAddresses(),
   GardenBrand(),
   SiteFonts(),

@@ -3,7 +3,7 @@ export const KINDS = {
   text: ["post", "evergreen", "note"],
   source: ["book", "course", "guide", "platform"],
   assessed: ["tool"],
-  module: ["races", "stream"],
+  module: ["races", "stream", "drafts"],
 } as const
 
 export type Kind = keyof typeof KINDS

@@ -1,6 +1,6 @@
 import type { QuartzComponent, QuartzComponentConstructor } from "../quartz/components/types"
 import { FullSlug, resolveRelative } from "../quartz/util/path"
-import { publishedSlugs } from "./garden"
+import { publishedSlugs } from "./site-pages"
 import { feedSlug } from "./feed-atom"
 import { HOSTS, OTHER_LANGUAGE, languageOf, type Language } from "./languages"
 import { neighbours } from "./neighbour"
@@ -9,6 +9,10 @@ const COLOPHON: Record<Language, string> = {
   ru: "колофон",
   en: "colophon",
 }
+const DRAFTS: Record<Language, string> = {
+  ru: "черновики",
+  en: "drafts",
+}
 const GITHUB = "https://github.com/sanchpet"
 const BLUESKY = "https://bsky.app/profile/sanch.pet"
 const ORCID = "https://orcid.org/0009-0005-9249-4814"
@@ -16,7 +20,7 @@ const ORCID = "https://orcid.org/0009-0005-9249-4814"
 const LICENCE = (lang: Language) => `https://creativecommons.org/licenses/by/4.0/deed.${lang}`
 
 // The last line under every page, written in the margin like the labels of blocks: the
-// colophon in the page's language once it is out, the owner's GitHub, Bluesky and ORCID,
+// colophon in the page's language once it is out, the list of drafts once there is one, the owner's GitHub, Bluesky and ORCID,
 // the feed, the texts' licence and the other site.
 export const SiteFooter = (() => {
   const Footer: QuartzComponent = ({ fileData, ctx }) => {
@@ -25,11 +29,18 @@ export const SiteFooter = (() => {
     if (!lang) return null
     const colophon = "colophon" as FullSlug
     const showColophon = slug !== colophon && publishedSlugs(ctx).has(colophon)
+    const drafts = "drafts" as FullSlug
+    const showDrafts = slug !== drafts && publishedSlugs(ctx).has(drafts)
     return (
       <p class="site-footer">
         {showColophon && (
           <a class="internal" href={resolveRelative(slug, colophon)}>
             {COLOPHON[lang]}
+          </a>
+        )}
+        {showDrafts && (
+          <a class="internal" href={resolveRelative(slug, drafts)}>
+            {DRAFTS[lang]}
           </a>
         )}
         <a class="external" href={GITHUB} rel="me">
