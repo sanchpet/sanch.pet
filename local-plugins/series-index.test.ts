@@ -4,7 +4,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import type { BuildCtx } from "../quartz/util/ctx"
-import { publishedPages } from "./garden"
+import { publishedPages } from "./site-pages"
 import { seriesOf, seriesProblems } from "./series-index"
 import { contentProblems } from "./sources-index"
 

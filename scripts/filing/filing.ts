@@ -1,7 +1,8 @@
 import fs from "node:fs"
 import path from "node:path"
 import { ORIGINAL_CHANGED, filed, siteOf } from "../../local-plugins/filing"
-import { frontmatterOf, isDraft } from "../../local-plugins/frontmatter"
+import { frontmatterOf } from "../../local-plugins/frontmatter"
+import { classOf } from "../../local-plugins/page-class"
 import type { Language } from "../../local-plugins/languages"
 import { NEIGHBOUR_FIELDS, NEIGHBOUR_FILE } from "../../local-plugins/neighbour"
 import { slugifyFilePath, type FilePath } from "../../quartz/util/path"
@@ -41,7 +42,7 @@ export function register(root: string, files: string[]): Record<string, Record<s
     if (!to.endsWith(".md") || to.endsWith(".excalidraw.md")) continue
     if (to === "site.md" || to === "README.md") continue
     const frontmatter = frontmatterOf(fs.readFileSync(path.join(root, file), "utf8"))
-    if (!frontmatter || isDraft(frontmatter)) continue
+    if (!frontmatter || classOf(frontmatter) !== "published") continue
     const kept = NEIGHBOUR_FIELDS.filter((field) => frontmatter[field] != null)
     pages.push([
       slugifyFilePath(to as FilePath),

@@ -1,7 +1,7 @@
 import type { QuartzComponent, QuartzComponentConstructor } from "../quartz/components/types"
 import type { QuartzTransformerPlugin } from "../quartz/plugins/types"
 import { FullSlug, resolveRelative } from "../quartz/util/path"
-import { publishedPages } from "./garden"
+import { publishedPages } from "./site-pages"
 import { languageOf } from "./languages"
 import { seriesName, seriesOf } from "./series-index"
 import { titleOnDisk } from "./sources"

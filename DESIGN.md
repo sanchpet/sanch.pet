@@ -207,7 +207,7 @@ The strokes say where the reader is, not what the text holds. So at the top of s
 
 ### Site footer
 
-The last line under every page, in the column, written in Caveat at label size and `gray`: the colophon (only once it is published, and not on the colophon itself), the owner's GitHub, Bluesky and ORCID, the site's feed ("rss"), the texts' licence, CC BY 4.0, in the page's language, and the site in the other language. No rule above it and no plate behind the links; a link turns the hover colour under the pointer.
+The last line under every page, in the column, written in Caveat at label size and `gray`: the colophon (only once it is published, and not on the colophon itself), the list of drafts on the same terms ("drafts", «черновики»), the owner's GitHub, Bluesky and ORCID, the site's feed ("rss"), the texts' licence, CC BY 4.0, in the page's language, and the site in the other language. No rule above it and no plate behind the links; a link turns the hover colour under the pointer.
 
 ### Feed
 
@@ -226,6 +226,8 @@ A page can keep a line to itself until a reader asks for it. In the texts it is 
 A link in the text is underlined in pen: a 1px underline at 45% of the link colour, full colour under the pointer. No wash behind it.
 
 A footnote mark is the one exception: a superscript number at 600 on a chip of the link colour at 24%, no underline, filled with the link colour under the pointer. A bare digit underlined like a link is lost in running text.
+
+A link to a text not written yet is the other exception: its underline is dashed, at 70% of the link colour and full colour under the pointer, wherever it stands (in a text, in a list under one). What is planned is drawn dashed here, as a planned race's bib is. A link into the private vault is no link at all: the build keeps its words and drops the anchor.
 
 ### Cursor
 
@@ -250,6 +252,12 @@ Quartz's graph view, in the right column and under the text on a phone. Its d3 a
 A plain list under the text with a 1.2rem heading; an entry's secondary part (kind, date) follows in 0.85rem muted text. No drawing.
 
 An entry that has no card is its text as written; an address in it is a link that shows the address itself. A citation in the text, «[Lamport, 1998]», is a link to its entry in this list: the author and year carry the pen underline of any link, the brackets stay outside it.
+
+### Unwritten text
+
+A text the author has named and not written yet (`draft: true` on a post or an evergreen note) has a page: its title, then one line in the place and the face of a note's annotation (italic, 1.1rem, `darkgray`), "Not written yet. The subject is under study." / «Ещё не написано. Предмет изучается.» Under it, as plain lists of the Sources kind: the source cards it is planned from, the pages that link to it (an evergreen note or a post says which it is), and a small link to the list of all drafts. Nothing else: no fields, no contents, no right column, no drawing. The body of the file is never read into the build, so the page, the search index, the sitemap and the feed have none of it; the page asks not to be indexed. A draft set aside (`dropped: <day>`) keeps its page and says "Set aside on 20 December 2026." instead.
+
+The list of drafts is a note with `type: drafts` (`/drafts`), reached from the site footer. Under its text, one entry per draft without bullets: the title as a dashed link, its rank after it in 0.85rem muted text, and under them in the same size what the rank is made of, "planned from" the cards and "linked from" the pages, each a pen-underlined link. The rank is 3 when a source card stands behind the draft, plus 2 for each evergreen note that links to it and 1 for any other page; the highest comes first. Drafts set aside follow under a "Set aside" / «Отложено» heading with their day and no rank. A source card lists the drafts planned from it under "Planned" / «Задумано», below its texts.
 
 ### The item a reader came to
 

@@ -5,6 +5,7 @@
 import { FEED_SCRIPT } from "./feed-copy"
 import { isText } from "./kinds"
 import { SITE_LANGUAGE, type Language } from "./languages"
+import { classOf } from "./page-class"
 
 export type Page = {
   slug: string
@@ -322,8 +323,7 @@ export function imageType(url: string): string | undefined {
 }
 
 export function isPublication(page: Page): boolean {
-  const { type, draft } = page.frontmatter
-  return isText(type) && draft !== true && draft !== "true"
+  return isText(page.frontmatter.type) && classOf(page.frontmatter) === "published"
 }
 
 // No entry: the page is not a publication, or cannot be one as written. The warnings say what

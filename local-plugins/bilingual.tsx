@@ -3,7 +3,7 @@ import { visit } from "unist-util-visit"
 import type { QuartzEmitterPlugin, QuartzTransformerPlugin } from "../quartz/plugins/types"
 import { write } from "../quartz/plugins/emitters/helpers"
 import { FilePath, FullSlug, resolveRelative, slugTag, simplifySlug } from "../quartz/util/path"
-import { publishedPages, publishedSlugs } from "./garden"
+import { publishedPages, publishedSlugs, unwrittenPages } from "./site-pages"
 import {
   LANGUAGES,
   OTHER_LANGUAGE,
@@ -43,14 +43,19 @@ export const LanguageLinks: QuartzTransformerPlugin = () => ({
     const published = publishedSlugs(ctx)
     const former = formerPages(publishedPages(ctx), published)
     const others = neighbours(ctx)
+    const unwritten = [...unwrittenPages(ctx).keys()]
     const resolve = (written: string): FullSlug | undefined => {
       const target = filed(written)
       if (published.has(target)) return target as FullSlug
       // A link to a section's page comes out of the stock resolver without its `index`.
       if (published.has(`${target}/index`)) return `${target}/index` as FullSlug
       if (former.has(target)) return former.get(target) as FullSlug
-      const matches = [...published].filter((slug) => slug.endsWith(`/${target}`))
-      return matches.sort((a, b) => a.length - b.length)[0] as FullSlug | undefined
+      const shortest = (slugs: Iterable<string>) =>
+        [...slugs]
+          .filter((slug) => slug === target || slug.endsWith(`/${target}`))
+          .sort((a, b) => a.length - b.length)[0] as FullSlug | undefined
+      // A text not written yet has a page to lead to, once no published page takes the name.
+      return shortest(published) ?? shortest(unwritten)
     }
     return [
       () => (tree: Root, file) => {
