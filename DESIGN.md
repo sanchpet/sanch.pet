@@ -247,6 +247,8 @@ Quartz's graph view, in the right column and under the text on a phone. Its d3 a
 
 A plain list under the text with a 1.2rem heading; an entry's secondary part (kind, date) follows in 0.85rem muted text. No drawing.
 
+An entry that has no card is its text as written; an address in it is a link that shows the address itself. A citation in the text, «[Lamport, 1998]», is a link to its entry in this list: the author and year carry the pen underline of any link, the brackets stay outside it.
+
 ### Series
 
 Texts that share a `series` name in frontmatter end with the whole series, first after the closing rule: a handwritten label, «Серия «…»» / "Series “…”", then a numbered list in the order the texts came out. The current text sits in its place unlinked, at 600, with a pencil underline; the others are links underlined in pen as in the text. Below, the way on: "раньше" / "earlier" and "дальше" / "next" in Caveat 1.15rem muted, each before its link; side by side on a wide screen, stacked under 800px. A series of one draws nothing.

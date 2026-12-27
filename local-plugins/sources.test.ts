@@ -10,6 +10,7 @@ import type { BuildCtx } from "../quartz/util/ctx"
 import type { ProcessedContent } from "../quartz/plugins/vfile"
 import {
   CONTENT_PROBLEM_MARK,
+  CitationLinks,
   ContentProblems,
   FrontmatterLinks,
   SourceList,
@@ -57,15 +58,32 @@ describe("the bibliography under a text", () => {
   test("a card is linked by its title, between author and year", () => {
     assert.match(
       html(List, "ru/posts/a"),
-      /<h2>Источники<\/h2><ol><li>Ричард Талер\. <a class="internal" href="\.\.\/\.\.\/ru\/library\/misbehaving">Mis&lt;behaving> &amp; co<\/a>\. 2015<\/li>/,
+      /<h2>Источники<\/h2><ol><li id="source-1">Ричард Талер\. <a class="internal" href="\.\.\/\.\.\/ru\/library\/misbehaving">Mis&lt;behaving> &amp; co<\/a>\. 2015<\/li>/,
     )
   })
 
   test("a plain string and a label are text, never markup, and carry no link", () => {
     const out = html(List, "ru/posts/a")
-    assert.ok(out.includes("<li>A &lt;b>paper&lt;/b> &amp; co</li><li>&lt;i>Gone&lt;/i></li>"))
+    assert.ok(
+      out.includes(
+        '<li id="source-2">A &lt;b>paper&lt;/b> &amp; co</li><li id="source-3">&lt;i>Gone&lt;/i></li>',
+      ),
+      out,
+    )
     assert.ok(!/<b>|<i>|<behaving>/.test(out))
     assert.strictEqual(out.match(/<a /g)?.length, 1)
+  })
+
+  test("an address in a plain string is a link, the rest of the string stays text", () => {
+    const paper = file("en/posts/paper", {
+      type: "post",
+      sources: ["L. <i>Lamport</i>. Paxos, 1998. https://doi.org/10.1145/279227.279229."],
+    })
+    assert.ok(
+      html(List, "en/posts/paper", [paper]).includes(
+        '<li id="source-1">L. &lt;i>Lamport&lt;/i>. Paxos, 1998. <a class="external" href="https://doi.org/10.1145/279227.279229">https://doi.org/10.1145/279227.279229</a>.</li>',
+      ),
+    )
   })
 
   test("no section on a page without sources or on a card nobody names", () => {
@@ -209,7 +227,7 @@ describe("frontmatter links on their way to the content index", () => {
       allFiles: files,
       ctx: tctx,
     } as unknown as QuartzComponentProps
-    assert.ok(render(h(SourceList(), props)).includes("<li>T</li>"))
+    assert.ok(render(h(SourceList(), props)).includes('<li id="source-1">T</li>'))
     const lines: string[] = []
     t.mock.method(console, "warn", (line: string) => lines.push(line))
     const content = files.map((data) => [undefined, { data }]) as unknown as ProcessedContent[]
@@ -229,6 +247,127 @@ describe("frontmatter links on their way to the content index", () => {
     again()(undefined, vfile)
     rebuilt.allFiles = before
     assert.deepStrictEqual((vfile.data as { frontmatterLinks?: string[] }).frontmatterLinks, [])
+  })
+})
+
+describe("citations in the body of a text", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "garden-citations-"))
+  const write = (fp: string, frontmatter: string) => {
+    fs.mkdirSync(path.dirname(path.join(dir, fp)), { recursive: true })
+    fs.writeFileSync(path.join(dir, fp), `---\n${frontmatter}\n---\n\nBody.\n`)
+  }
+  write("courses/dist-sys.md", "type: course\nauthor: Martin Kleppmann\nyear: 2025")
+  write(
+    "posts/a.md",
+    'type: post\nsources:\n  - "[[dist-sys|Distributed Systems]]"\n  - "L. Lamport. Clocks. 1978."\n  - "L. Lamport. Paxos. 1998."',
+  )
+  write("index.md", "title: Home")
+  const ctx = {
+    argv: { directory: dir },
+    allFiles: ["courses/dist-sys.md", "posts/a.md", "index.md"],
+  } as unknown as BuildCtx
+  test.after(() => fs.rmSync(dir, { recursive: true }))
+
+  const text = (value: string) => ({ type: "text", value })
+  const el = (tagName: string, children: unknown[], properties = {}) => ({
+    type: "element",
+    tagName,
+    properties,
+    children,
+  })
+  const link = (href: string, value: string) =>
+    el("a", [text(value)], { className: ["citation"], href })
+  const run = (slug: string, type: string | undefined, children: unknown[]) => {
+    const [plugin] = CitationLinks().htmlPlugins!(ctx) as [() => Function]
+    const tree = { type: "root", children }
+    const vfile = { data: { slug, frontmatter: { type } } as Record<string, unknown> }
+    plugin()(tree, vfile)
+    return { children: tree.children, problems: vfile.data.citationProblems }
+  }
+
+  test("a citation leads to its entry, numbered as the list numbers it; the brackets stay text", () => {
+    const { children, problems } = run("posts/a", "post", [
+      el("p", [text("Paxos [Lamport, 1998] and the course [Kleppmann, 2025; Lamport, 1978].")]),
+    ])
+    assert.deepStrictEqual(children, [
+      el("p", [
+        text("Paxos ["),
+        link("#source-3", "Lamport, 1998"),
+        text("] and the course ["),
+        link("#source-1", "Kleppmann, 2025"),
+        text("; "),
+        link("#source-2", "Lamport, 1978"),
+        text("]."),
+      ]),
+    ])
+    assert.strictEqual(problems, undefined)
+  })
+
+  test("a citation that fits no entry stays text and is reported once", () => {
+    const body = () =>
+      el("p", [text("So [Chandra and Toueg, 1996] say; again [Chandra and Toueg, 1996].")])
+    const { children, problems } = run("posts/a", "post", [body()])
+    assert.deepStrictEqual(children, [
+      el("p", [
+        text("So ["),
+        text("Chandra and Toueg, 1996"),
+        text("] say; again ["),
+        text("Chandra and Toueg, 1996"),
+        text("]."),
+      ]),
+    ])
+    assert.deepStrictEqual(problems, [
+      'posts/a: citation "[Chandra and Toueg, 1996]" fits no entry of its sources',
+    ])
+  })
+
+  test("a citation that fits several entries is reported with their numbers", () => {
+    write(
+      "posts/b.md",
+      'type: post\nsources:\n  - "L. Lamport. Paxos. 1998."\n  - "L. Lamport. Other. 1998."',
+    )
+    const bctx = { argv: { directory: dir }, allFiles: ["posts/b.md"] } as unknown as BuildCtx
+    const [plugin] = CitationLinks().htmlPlugins!(bctx) as [() => Function]
+    const vfile = {
+      data: { slug: "posts/b", frontmatter: { type: "post" } } as Record<string, unknown>,
+    }
+    plugin()({ type: "root", children: [el("p", [text("[Lamport, 1998]")])] }, vfile)
+    assert.deepStrictEqual(vfile.data.citationProblems, [
+      'posts/b: citation "[Lamport, 1998]" fits several entries of its sources (1, 2)',
+    ])
+  })
+
+  test("code, links and formulas are left alone", () => {
+    const quiet = [
+      el("pre", [el("code", [text("[Lamport, 1998]")])]),
+      el("p", [
+        el("code", [text("[Lamport, 1998]")]),
+        el("a", [text("[Nobody, 1998]")], { href: "x" }),
+      ]),
+      el("span", [text("[Nobody, 1998]")], { className: ["katex"] }),
+    ]
+    const { children, problems } = run("posts/a", "post", structuredClone(quiet))
+    assert.deepStrictEqual(children, quiet)
+    assert.strictEqual(problems, undefined)
+  })
+
+  test("only a text has citations: a page of another kind is not read", () => {
+    const body = [el("p", [text("[Lamport, 1998]")])]
+    const { children, problems } = run("index", undefined, structuredClone(body))
+    assert.deepStrictEqual(children, body)
+    assert.strictEqual(problems, undefined)
+  })
+
+  test("the problems reach the build log with the mark", async (t) => {
+    const lines: string[] = []
+    t.mock.method(console, "warn", (line: string) => lines.push(line))
+    const data = { ...file("posts/z", { type: "post" }), citationProblems: ["posts/z: citation x"] }
+    await ContentProblems().emit(
+      { argv: { directory: "nowhere" }, allFiles: [] } as unknown as BuildCtx,
+      [[undefined, { data }]] as unknown as ProcessedContent[],
+      {} as never,
+    )
+    assert.deepStrictEqual(lines, [`${CONTENT_PROBLEM_MARK}: posts/z: citation x`])
   })
 })
 
