@@ -102,9 +102,12 @@ function mount(root: HTMLElement) {
 
   // The list beside the case names the same books; a row and its book find each other by address.
   const list = root.querySelector<HTMLElement>(".bookcase-list")
+  // By the page it leads to, not by the text of the link: the router rewrites the links of a
+  // page it brings in, the book's and not the row's, so after a visit elsewhere they differ.
+  const pageOf = (link: string | undefined) => new URL(link ?? "", location.href).pathname
   const rowOf = (book: SVGAElement) =>
     [...(list?.querySelectorAll<HTMLElement>("li[data-book]") ?? [])].find(
-      (row) => row.dataset.book === book.href.baseVal,
+      (row) => pageOf(row.dataset.book) === pageOf(book.href.baseVal),
     )
   const mark = (book: SVGAElement | null) => {
     list?.querySelector(".is-current")?.classList.remove("is-current")
@@ -442,7 +445,9 @@ function mount(root: HTMLElement) {
     const books = [...scene.querySelectorAll<SVGAElement>(".bookcase-book")]
     const bookOf = (target: EventTarget | null) => {
       const row = target instanceof Element ? target.closest<HTMLElement>("li[data-book]") : null
-      return row ? books.find((book) => book.href.baseVal === row.dataset.book) : undefined
+      return row
+        ? books.find((book) => pageOf(book.href.baseVal) === pageOf(row.dataset.book))
+        : undefined
     }
     // A pause before the pull: the pointer crossing the list on its way must not shake the case.
     let intent = 0
@@ -451,9 +456,19 @@ function mount(root: HTMLElement) {
       clearTimeout(intent)
       if (book) intent = window.setTimeout(() => pick(book), 140)
     })
-    on(list, "pointerleave", () => {
+    // The book stays out when the pointer leaves: its card is across the stage, and the reader
+    // is on the way to it.
+    on(list, "pointerleave", () => clearTimeout(intent))
+    // A click with a mouse pulls the book at once and stays on the page; the card has the link
+    // to the book's page. From the keyboard, or into a new tab, the link works as a link.
+    on(list, "click", (event: MouseEvent) => {
+      const book = bookOf(event.target)
+      if (!book || event.detail === 0 || event.ctrlKey || event.metaKey || event.shiftKey) return
+      event.preventDefault()
+      // The site's router listens on the document and does not ask whether a click was taken.
+      event.stopPropagation()
       clearTimeout(intent)
-      drop()
+      pick(book)
     })
     on(list, "focusin", (event: FocusEvent) => {
       const book = bookOf(event.target)
@@ -470,7 +485,7 @@ function mount(root: HTMLElement) {
         for (const row of rows) {
           const text = (row.textContent ?? "").toLowerCase()
           row.hidden = !words.every((word) => text.includes(word))
-          if (!row.hidden) shown.add(row.dataset.book!)
+          if (!row.hidden) shown.add(pageOf(row.dataset.book))
         }
         // A section with nothing found goes; one folded away opens while the search is on.
         for (const group of list.querySelectorAll<HTMLDetailsElement>("details")) {
@@ -484,7 +499,7 @@ function mount(root: HTMLElement) {
           }
         }
         for (const book of books)
-          book.classList.toggle("is-dim", words.length > 0 && !shown.has(book.href.baseVal))
+          book.classList.toggle("is-dim", words.length > 0 && !shown.has(pageOf(book.href.baseVal)))
         list.classList.toggle("is-empty", shown.size === 0)
       }
       on(filter, "input", sift)
@@ -495,7 +510,8 @@ function mount(root: HTMLElement) {
         }
         if (event.key !== "Enter") return
         const first = rows.find((row) => !row.hidden)
-        const book = first && books.find((b) => b.href.baseVal === first.dataset.book)
+        const book =
+          first && books.find((b) => pageOf(b.href.baseVal) === pageOf(first.dataset.book))
         if (book) pick(book)
       })
       cleanups.push(() => books.forEach((book) => book.classList.remove("is-dim")))
