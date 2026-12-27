@@ -194,14 +194,20 @@ function mount(root: HTMLElement) {
     }
     if (data.spine) {
       const spine = body.querySelector<HTMLElement>(".bookcase-volume-spine")!
-      const art = new Image()
-      art.addEventListener("load", () => {
-        spine.textContent = ""
-        spine.style.backgroundImage = `url("${art.src}")`
-        // As thick as the edition, by the drawing's own proportions.
-        body.style.setProperty("--t", `calc(var(--h) * ${art.naturalWidth / art.naturalHeight})`)
-      })
-      art.src = data.spine
+      const src = data.spine
+      // The thickness is read from the drawing's viewBox: an SVG without a size of its own
+      // reports 300 by 150 as an image, whatever it draws.
+      fetch(src)
+        .then((response) => (response.ok ? response.text() : ""))
+        .then((text) => {
+          const box = /viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"/.exec(text)
+          const ratio = box ? Number(box[1]) / Number(box[2]) : NaN
+          if (!(ratio > 0 && ratio < 0.5)) return
+          spine.textContent = ""
+          spine.style.backgroundImage = `url("${src}")`
+          body.style.setProperty("--t", `calc(var(--h) * ${ratio})`)
+        })
+        .catch(() => {})
     }
     if (data.cover) {
       // The cover is the face's own background: a child image drops out of a 3D face at some angles.
