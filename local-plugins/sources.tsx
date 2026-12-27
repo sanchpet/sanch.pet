@@ -11,7 +11,7 @@ import { drafts } from "./drafts"
 import { plannedFor } from "./drafts-index"
 import { UNWRITTEN_LINK } from "./garden"
 import { publishedPages, publishedSlugs } from "./site-pages"
-import { isText } from "./kinds"
+import { isSource, isText } from "./kinds"
 import { OTHER_LANGUAGE, languageOf } from "./languages"
 import { neighbours } from "./neighbour"
 import {
@@ -109,6 +109,10 @@ export const FrontmatterLinks: QuartzTransformerPlugin = () => ({
           (target) => resolveLink(slugTarget(target), lang, published) ?? [],
         )
         const cards = sourcesOnDisk(ctx).references.get(slug) ?? []
+        // A source card carries the number of texts that name it: a Bases view sorts and
+        // shows it like any property of the card.
+        if (file.data.frontmatter && isSource(file.data.frontmatter.type))
+          file.data.frontmatter.writings = sourcesOnDisk(ctx).texts.get(slug)?.length ?? 0
         // CrawlLinks reads this list; a full slug passes through its resolver unchanged.
         ;(file.data as { frontmatterLinks?: string[] }).frontmatterLinks = [
           ...new Set([...links, ...cards.flatMap((ref) => ref.slug ?? [])]),
